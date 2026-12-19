@@ -4,14 +4,37 @@
     "slug": "judithas-store",
     "version": "1.0.0",
     "android": {
-      "permissions":["android.permission.VIBRATE"],
+      "permissions": [
+        "android.permission.VIBRATE",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.CAMERA"
+      ],
       "package": "com.alburo.judithasstore"
     },
     "plugins": [
       "./plugins/withPatchedGradle",
       "expo-sqlite",
-      ["expo-audio",{"microphonePermission":false,"recordAudioAndroid":false,"enableBackgroundPlayback":false}],
-      ["expo-camera",{"cameraPermission":"Scan barcodes to find and register store products.","microphonePermission":false,"recordAudioAndroid":false}]
-    ]
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan barcodes to find and register store products.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "bc104211-e5db-4599-b33f-fddd650827a4"
+      }
+    }
   }
 }
