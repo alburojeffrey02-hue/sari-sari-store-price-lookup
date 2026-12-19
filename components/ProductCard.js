@@ -2,34 +2,51 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
-function ProductCard({ item, onEdit }) {
+function ProductCard({ item, onEdit, onFavorite, onAdd }) {
   return (
     <View style={styles.card}>
-      {/* Top Row: Category Badge + Edit Button */}
+      {/* Top Row: Favorite + Edit Button */}
       <View style={styles.topRow}>
-        <View style={styles.badge}>
-          <Text style={styles.badgeText} numberOfLines={1}>
-            {item.category}
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Favorite ${item.name}`}
+          accessibilityState={{ checked: !!item.favorite }}
+          onPress={() => onFavorite(item.id)}
+          style={{ width: 42, height: 42, justifyContent: 'center' }}
+        >
+          <Text style={{ fontSize: 26, color: item.favorite ? '#B66A00' : '#57606F' }}>
+            {item.favorite ? '★' : '☆'}
           </Text>
-        </View>
+        </TouchableOpacity>
         <TouchableOpacity style={styles.editBtn} onPress={() => onEdit(item)}>
           <Feather name="edit-2" size={12} color="#555" />
           <Text style={styles.editText}>Edit</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Product Name & Brand/Size */}
-      <Text style={styles.name}>
-        {item.name}
-      </Text>
-      <Text style={styles.meta} numberOfLines={1}>
-        {item.brand || 'Generic'}  •  {item.unit_size || '1 pc'}
+      <View style={styles.badge}>
+        <Text style={styles.badgeText} numberOfLines={1}>
+          {item.category}
+        </Text>
+      </View>
+
+      <Text style={styles.name}>{item.name}</Text>
+      <Text style={styles.meta}>
+        {item.brand || 'Generic'} • {item.unit_size || '1 pc'}
       </Text>
 
       {/* Divider & Price */}
       <View style={styles.divider} />
-      <Text style={styles.priceLabel}>Price</Text>
+
       <Text style={styles.price}>₱{Number(item.price).toFixed(2)}</Text>
+      <TouchableOpacity
+        style={styles.add}
+        onPress={() => onAdd(item.id, 1)}
+        accessibilityRole="button"
+        accessibilityLabel={`Add ${item.name} to basket`}
+      >
+        <Text style={{ fontWeight: '700', color: '#1258A8' }}>+ Basket</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -61,7 +78,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    flexShrink: 1,
+    alignSelf: 'flex-start',
+    marginBottom: 6,
   },
   badgeText: {
     fontSize: 11,
@@ -95,14 +113,18 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   divider: {
+    marginTop: 'auto',
     height: 1,
     backgroundColor: '#ECECEC',
     marginBottom: 8,
   },
-  priceLabel: {
-    fontSize: 11,
-    color: '#747D8C',
-    marginBottom: 2,
+  add: {
+    backgroundColor: '#E8F2FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+    marginTop: 10,
+    borderRadius: 12,
   },
   price: {
     fontSize: 20,

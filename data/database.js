@@ -24,6 +24,11 @@ export async function initializeDatabase(db) {
     );
   `);
 
+  const columns = await db.getAllAsync('PRAGMA table_info(products)');
+  if (!columns.some(column => column.name === 'favorite')) {
+    await db.execAsync('ALTER TABLE products ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0');
+  }
+
   const row = await db.getFirstAsync('SELECT COUNT(*) as count FROM products');
   if (row && row.count === 0) {
     await db.withTransactionAsync(async () => {

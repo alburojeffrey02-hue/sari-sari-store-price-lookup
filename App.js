@@ -6,12 +6,16 @@ import {
   TextInput,
   TouchableOpacity,
   FlatList,
+  ScrollView,
+  Alert,
   SafeAreaView,
   StatusBar,
 } from 'react-native';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { Feather } from '@expo/vector-icons';
-import { initializeDatabase } from './data/database';
+import Basket from './components/Basket';
+import { adjust, filterProducts, summarize, pesos } from './catalog';
+import { initializeDatabase, CATEGORIES } from './data/database';
 import ProductCard from './components/ProductCard';
 import ProductFormModal from './components/ProductFormModal';
 
@@ -22,24 +26,31 @@ function StoreCatalogScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
 
+  const [filter, setFilter] = useState('All');
+  const [counts, setCounts] = useState({});
+  const [basketOpen, setBasketOpen] = useState(false);
+  const visibleProducts = filterProducts(products, filter, searchQuery);
+  const basket = summarize(products, counts);
+
   const loadProducts = useCallback(async () => {
-    const trimmed = searchQuery.trim();
-    if (!trimmed) {
-      const rows = await db.getAllAsync(
-        'SELECT * FROM products ORDER BY name ASC'
-      );
-      setProducts(rows);
-    } else {
-      const pattern = `%${trimmed}%`;
-      const rows = await db.getAllAsync(
-        `SELECT * FROM products 
-         WHERE name LIKE ? OR brand LIKE ? OR category LIKE ? 
-         ORDER BY name ASC`,
-        [pattern, pattern, pattern]
-      );
-      setProducts(rows);
-    }
-  }, [db, searchQuery]);
+    setProducts(await db.getAllAsync('SELECT * FROM products ORDER BY name ASC'));
+  }, [db]);
+
+  const toggleFavorite = useCallback(
+    async (id) => {
+      try {
+        await db.runAsync('UPDATE products SET favorite = 1 - favorite WHERE id = ?', [id]);
+        await loadProducts();
+      } catch {
+        Alert.alert('Could not update favorites', 'Please try again.');
+      }
+    },
+    [db, loadProducts],
+  );
+
+  const changeQuantity = useCallback((id, delta) => {
+    setCounts((previous) => adjust(previous, id, delta));
+  }, []);
 
   useEffect(() => {
     loadProducts();
@@ -56,20 +67,27 @@ function StoreCatalogScreen() {
   }, []);
 
   const renderProduct = useCallback(
-    ({ item }) => <ProductCard item={item} onEdit={handleOpenEdit} />,
-    [handleOpenEdit]
+    ({ item }) => (
+      <ProductCard
+        item={item}
+        onEdit={handleOpenEdit}
+        onFavorite={toggleFavorite}
+        onAdd={changeQuantity}
+      />
+    ),
+    [handleOpenEdit, toggleFavorite, changeQuantity],
   );
 
   const handleSaveProduct = async (data) => {
     if (data.id) {
       await db.runAsync(
         'UPDATE products SET name = ?, brand = ?, unit_size = ?, price = ?, category = ? WHERE id = ?',
-        [data.name, data.brand, data.unit_size, data.price, data.category, data.id]
+        [data.name, data.brand, data.unit_size, data.price, data.category, data.id],
       );
     } else {
       await db.runAsync(
         'INSERT INTO products (name, brand, unit_size, price, category) VALUES (?, ?, ?, ?, ?)',
-        [data.name, data.brand, data.unit_size, data.price, data.category]
+        [data.name, data.brand, data.unit_size, data.price, data.category],
       );
     }
     setModalVisible(false);
@@ -119,28 +137,73 @@ function StoreCatalogScreen() {
         </View>
       </View>
 
+      <View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.filters}
+        >
+          {['All', 'Favorites', ...CATEGORIES].map((label) => (
+            <TouchableOpacity
+              key={label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: filter === label }}
+              style={[styles.chip, filter === label && styles.selected]}
+              onPress={() => setFilter(label)}
+            >
+              <Text style={filter === label ? styles.addBtnText : styles.chipText}>
+                {label === 'Favorites' ? '★ Favorites' : label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
       {/* Catalog Body */}
       <View style={styles.bodySection}>
         <View style={styles.listHeader}>
           <Text style={styles.sectionTitle}>Products</Text>
           <Text style={styles.itemCount}>
-            Showing {products.length} {products.length === 1 ? 'item' : 'items'}
+            Showing {visibleProducts.length} {visibleProducts.length === 1 ? 'item' : 'items'}
           </Text>
         </View>
 
         <FlatList
-          data={products}
+          key={filter}
+          keyboardShouldPersistTaps="handled"
+          data={visibleProducts}
           keyExtractor={(item) => String(item.id)}
           numColumns={2}
           contentContainerStyle={styles.gridContent}
           renderItem={renderProduct}
           ListEmptyComponent={
             <Text style={styles.emptyText}>
-              No products found matching "{searchQuery}".
+              {filter === 'Favorites' && !searchQuery.trim()
+                ? 'Tap a star on a product to save it here.'
+                : 'No matches. Try another category or search.'}
             </Text>
           }
         />
       </View>
+
+      {basket.count > 0 && (
+        <TouchableOpacity style={styles.bar} onPress={() => setBasketOpen(true)}>
+          <Text style={styles.addBtnText}>View basket ({basket.count})</Text>
+          <Text style={styles.addBtnText}>{pesos(basket.total)}</Text>
+        </TouchableOpacity>
+      )}
+      {basketOpen && (
+        <Basket
+          basket={basket}
+          onChange={changeQuantity}
+          onClose={() => setBasketOpen(false)}
+          onClear={() => {
+            setCounts({});
+            setBasketOpen(false);
+          }}
+        />
+      )}
 
       {/* Add / Edit Modal */}
       <ProductFormModal
@@ -163,6 +226,24 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  filters: { gap: 8, paddingHorizontal: 18, paddingBottom: 12 },
+  chip: {
+    backgroundColor: '#EEF3F8',
+    paddingHorizontal: 15,
+    minHeight: 42,
+    borderRadius: 22,
+    justifyContent: 'center',
+  },
+  chipText: { fontSize: 16, fontWeight: '600', color: '#344256' },
+  selected: { backgroundColor: '#1263C6' },
+  bar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: '#1263C6',
+    padding: 18,
+    borderRadius: 18,
+    margin: 12,
+  },
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
