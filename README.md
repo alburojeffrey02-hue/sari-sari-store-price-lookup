@@ -12,11 +12,21 @@ On first launch, enter your store name (up to 48 characters) and tap **Continue*
 
 Existing catalogs and saved settings open directly. Restoring a backup also restores the store name from that backup.
 
+## Bottom navigation
+
+| Tab | What you can do |
+| --- | --- |
+| **Home** | Search or scan products, add items, and open Settings. When the basket has items, its total appears just above the tabs. |
+| **Sales History** | Check today’s sales total and open individual receipts. |
+| **Utang** | Find customers, review balances, and record charges or payments. |
+
+Switching tabs keeps your basket, search, and grid or list choice while the app stays open. When entering an utang charge or payment, save or cancel the form to return to the tabs.
+
 ## Start your catalog
 
 1. Tap **Add first product**. Enter the product name, selling unit, and price. Choose a category and add a brand if you know it.
 2. To link a barcode, tap **Scan barcode** in the product form or type the code manually. Tap **Save**.
-3. Tap the star to pin a product to **Favorites**. Use **Add item** to keep building your catalog.
+3. Use **Add item** to keep building your catalog.
 4. To enable dark mode, open **Settings**, switch on **Dark mode**, and tap **Save settings**.
 
 The eight categories are Food, Snacks, Beverages, Canned Goods, Condiments & Cooking, Personal Care, Household, and Liquor.
@@ -26,9 +36,8 @@ The eight categories are Food, Snacks, Beverages, Canned Goods, Condiments & Coo
 | Task | How to do it |
 | --- | --- |
 | Search | Combine words from the name, brand, category, and size. Try `kape`, `gatas 33g`, or `3 pcs`. Search also recognizes barcodes and ignores accents. |
-| Browse | Switch between **Grid** and **List**. Filter by category, **Favorites**, or **Recent**. |
-| Revisit a product | Tap its price to remember it. **Recent** keeps the last 10 distinct lookups on this device. |
-| See full details | In grid view, tap the product name to see the full name, selling unit, and available deals. |
+| Browse | Switch between **Grid** and **List**. Type a category into search to narrow the catalog. |
+| See full details | Tap a price in either view or a product name in grid view to see the full name, selling unit, and available deals. |
 | Change a price | Long-press the price to edit the base price. Existing bundle prices stay the same. |
 | Review changes | Tap the pencil, then **Price history** to see dated changes to prices, selling units, and bundles. |
 
@@ -66,11 +75,11 @@ Tap **View basket** to adjust quantities, review savings, and enter cash receive
 2. For a cash sale, enter the cash received or tap **Exact**. **Complete sale** becomes available when the payment covers the total and tracked stock is sufficient.
 3. Tap **Complete sale** and confirm. SariScan saves the receipt and any stock deductions in one transaction. If checkout fails, the basket stays open. A successful sale clears it and shows the change due or the amount added to utang.
 
-Tap **Sales history** above the catalog to see today's sales total in pesos and receipts ordered newest first. Tap a receipt for quantities, selling units, prices, bundle-adjusted totals, cash, and change. Receipts stay on this device even when you rename or delete products. Recording a sale works with inventory off.
+Tap **Sales History** in the bottom bar to see today's sales total in pesos and receipts ordered newest first. Tap a receipt for quantities, selling units, prices, bundle-adjusted totals, cash, and change. Receipts stay on this device even when you rename or delete products. Recording a sale works with inventory off.
 
 ## Utang tracker
 
-Tap **Utang** above the catalog to see the total outstanding, search customers, and open a dated account history. Each customer needs a unique name or nickname. Capitalization and extra spaces are ignored, so use distinct labels such as “Ana Cruz” and “Ana Reyes” for customers who share a first name.
+Tap **Utang** in the bottom bar to see the total outstanding, search customers, and open a dated account history. Each customer needs a unique name or nickname. Capitalization and extra spaces are ignored, so use distinct labels such as “Ana Cruz” and “Ana Reyes” for customers who share a first name.
 
 ### Sell on credit
 
@@ -94,7 +103,7 @@ Inventory starts **off**. Turn on **Settings → Inventory tracking** and tap **
 - **Stock on hand** counts selling units. Leave it blank to keep a product untracked. Enter 0 to mark it out of stock. When restocking, enter the new total.
 - **Alert at or below** defaults to 5. Set it to 0 for an alert only when sold out.
 
-For example, if you have 8 pieces and sell a bundle of 3, the count falls to 5. With the default threshold, the product appears in **Low stock**. The catalog shows remaining quantities and the sale confirmation flags low or sold-out items. Alerts appear inside the app.
+For example, if you have 8 pieces and sell a bundle of 3, the count falls to 5. With the default threshold, tap **Low stock** beside the product count on Home to see products at or below their thresholds. Tap **Show all** to return. The catalog shows remaining quantities and the sale confirmation flags low or sold-out items. Alerts appear inside the app.
 
 Switching tracking off hides counts and pauses stock deductions. Counts are retained. Check them before resuming because sales made while tracking was off are never deducted retroactively.
 
@@ -105,11 +114,11 @@ Catalogs stay on each device. To move from Expo Go to a standalone APK, or to an
 | Settings option | What it does |
 | --- | --- |
 | **Save backup** | Exports your catalog, sales, and utang ledger (at least one product, sale, or ledger entry required) to a verified JSON file. Save it outside the app and keep a copy off the phone. Settings shows the last backup date and recommends a backup after 10 changes. |
-| **Restore from file** | Validates the file and shows a preview before confirmation. Restoring **replaces** the active catalog, stock, settings, sales history, and utang ledger for v4 backups and clears the basket and recent lookups. Back up current data first. |
-| **Recently deleted** | Recover individual products for 30 days, including their prices, favorites, barcodes, and history. **Delete forever** removes the recovery copy immediately. |
-| **Reset products** | Moves all products to Recently deleted and clears the basket and recent lookups. Utang, sales history, store settings, and existing backup files remain unchanged. |
+| **Restore from file** | Validates the file and shows a preview before confirmation. Restoring **replaces** the active catalog, stock, settings, sales history, and utang ledger for v4 backups and clears the basket. Back up current data first. |
+| **Recently deleted** | Recover individual products for 30 days, including their prices, barcodes, and history. **Delete forever** removes the recovery copy immediately. |
+| **Reset products** | Moves all products to Recently deleted and clears the basket. Utang, sales history, store settings, and existing backup files remain unchanged. |
 
-Version 4 backups include customer charges, repayments, stock counts, thresholds, receipts, products, favorites, barcodes, bundle prices, price history, and store settings. They exclude the basket, recent lookups, and deleted products. The file limit is 10 MB. Older v1–v3 backups leave the current utang ledger untouched. A v3 restore replaces sales and stock. Restoring an older v1 or v2 backup preserves current receipts but restores products without stock counts. Save a current backup before restoring.
+Version 4 backups include customer charges, repayments, stock counts, thresholds, receipts, products, barcodes, bundle prices, price history, and store settings. They exclude the basket and deleted products. The file limit is 10 MB. Older v1–v3 backups leave the current utang ledger untouched. A v3 restore replaces sales and stock. Restoring an older v1 or v2 backup preserves current receipts but restores products without stock counts. Save a current backup before restoring.
 
 ## Run locally
 
@@ -148,3 +157,4 @@ npx eas-cli@latest build --platform android --profile preview
 Follow the prompts to link the Expo project and configure Android signing. For updates to an existing installation, keep the same Android package and signing key. Download the APK from the completed build page and install it on the phone. Once installed, the app runs without Expo Go or a development server.
 
 [Expo guide to building and installing APKs](https://docs.expo.dev/build-reference/apk/)
+

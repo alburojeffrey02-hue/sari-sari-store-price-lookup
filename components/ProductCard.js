@@ -10,9 +10,9 @@ function ProductCard({
   tracking,
   item,
   onQuick,
-  onLookup,
+
   onEdit,
-  onFavorite,
+
   onAdd,
   quantity,
   list,
@@ -26,7 +26,6 @@ function ProductCard({
   const scale = Math.max(1, fontScale);
   const bundles = deals(item);
   const showDetails = () => {
-    onLookup(item.id);
     setDetails(true);
   };
   const bundleButtons = bundles.map((d) => (
@@ -36,7 +35,7 @@ function ProductCard({
       accessibilityLabel={`Add ${d.qty} units of ${item.name}`}
       onPress={() => {
         setDetails(false);
-        onLookup(item.id);
+
         onAdd(item.id, d.qty);
       }}
       style={{
@@ -54,24 +53,10 @@ function ProductCard({
   const meta = [item.brand, item.unit_size || '1 pc'].filter(Boolean).join(' · ');
   return (
     <View style={[styles.card, { width }, quantity > 0 && styles.active]}>
-      <View style={[styles.toolbar, !list && styles.gridToolbar]}>
-        {list && <Text style={styles.category}>{item.category}</Text>}
-        <TouchableOpacity
-          style={styles.icon}
-          accessibilityRole="checkbox"
-          accessibilityLabel={`Favorite ${item.name}`}
-          accessibilityState={{ checked: !!item.favorite }}
-          onPress={() => onFavorite(item.id)}
-        >
-          <Text
-            style={{
-              fontSize: 24,
-              color: item.favorite ? c.accent : c.muted,
-            }}
-          >
-            {item.favorite ? '★' : '☆'}
-          </Text>
-        </TouchableOpacity>
+      <View style={styles.toolbar}>
+        <Text style={styles.category} numberOfLines={2} adjustsFontSizeToFit>
+          {item.category}
+        </Text>
         <TouchableOpacity
           style={styles.icon}
           accessibilityLabel={`Edit ${item.name}`}
@@ -81,13 +66,6 @@ function ProductCard({
           <Feather name="edit-2" color={c.muted} size={17} />
         </TouchableOpacity>
       </View>
-      {!list && (
-        <View
-          style={{ minHeight: Math.ceil(32 * scale), justifyContent: 'center', marginBottom: 5 }}
-        >
-          <Text style={styles.category}>{item.category}</Text>
-        </View>
-      )}
       <View style={list && styles.row}>
         <View style={list && styles.grow}>
           {list ? (
@@ -138,8 +116,8 @@ function ProductCard({
         <Text
           accessibilityRole="button"
           accessibilityLabel={`Price of ${item.name}, ₱${item.price}`}
-          accessibilityHint="Tap to remember, hold to edit price"
-          onPress={() => onLookup(item.id)}
+          accessibilityHint="Tap for details, hold to edit price"
+          onPress={showDetails}
           onLongPress={() => onQuick(item)}
           adjustsFontSizeToFit
           numberOfLines={1}
@@ -156,7 +134,6 @@ function ProductCard({
           accessibilityHint={quantity ? quantity + ' already in basket' : undefined}
           style={[styles.add, list && styles.compact, quantity > 0 && styles.filled]}
           onPress={() => {
-            onLookup(item.id);
             onAdd(item.id, 1);
           }}
         >
@@ -232,7 +209,6 @@ const makeStyles = (c) =>
     },
     active: { borderColor: c.primary },
     toolbar: { flexDirection: 'row', alignItems: 'center', marginRight: -8 },
-    gridToolbar: { justifyContent: 'space-between', marginLeft: -10 },
     category: {
       flexShrink: 1,
       marginRight: 'auto',

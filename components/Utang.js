@@ -1,8 +1,7 @@
 import React, { useState, useContext, useEffect, useRef } from 'react';
 import {
   Alert,
-  Modal,
-  SafeAreaView,
+  BackHandler,
   ScrollView,
   View,
   Text,
@@ -10,7 +9,6 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  StatusBar,
 } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Palette } from '../theme';
@@ -70,7 +68,7 @@ export function CustomerField({ name, setName }) {
   );
 }
 
-export default function Utang({ onClose }) {
+export default function Utang({ onClose, navigation }) {
   const db = useSQLiteContext(),
     c = useContext(Palette);
   const { ask, overlay, dismiss } = useConfirmation();
@@ -111,6 +109,13 @@ export default function Utang({ onClose }) {
     else if (current) select(null);
     else onClose();
   }
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      back();
+      return true;
+    });
+    return () => sub.remove();
+  });
   function confirm() {
     if (invalid || lock.current) return;
     const target = customerName(name);
@@ -186,29 +191,25 @@ export default function Utang({ onClose }) {
   }
   const visible = rows?.filter((a) => a.key.includes(customerKey(query)));
   return (
-    <Modal visible onRequestClose={back} animationType="slide">
-      <SafeAreaView
-        style={{
-          flex: 1,
-          backgroundColor: c.paper,
-          paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-        }}
-      >
-        <View style={{ ...line, paddingHorizontal: 18 }}>
+    <>
+      <View style={{ flex: 1, backgroundColor: c.paper }}>
+        <View style={{ ...line, paddingHorizontal: 18, minHeight: 58 }}>
           <Text style={title}>
             {kind ? (payment ? 'Record payment' : 'Add utang') : 'Utang tracker'}
           </Text>
-          <TouchableOpacity accessibilityRole="button" onPress={back}>
-            <Text
-              style={{
-                paddingVertical: 18,
-                color: kind ? c.warning : c.primary,
-                fontWeight: '700',
-              }}
-            >
-              {kind ? 'Cancel' : current ? 'Back' : 'Close'}
-            </Text>
-          </TouchableOpacity>
+          {(kind || current) && (
+            <TouchableOpacity accessibilityRole="button" onPress={back}>
+              <Text
+                style={{
+                  paddingVertical: 18,
+                  color: kind ? c.warning : c.primary,
+                  fontWeight: '700',
+                }}
+              >
+                {kind ? 'Cancel' : 'Back'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -348,8 +349,9 @@ export default function Utang({ onClose }) {
             )}
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
+      {!kind && navigation}
       {overlay}
-    </Modal>
+    </>
   );
 }

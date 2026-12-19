@@ -61,7 +61,7 @@ export default function Settings({
   function confirmReset() {
     ask(
       'Reset products?',
-      `Move all ${productCount} products to Recently deleted and clear the basket and recent lookups? You can recover products individually for 30 days. Utang, sales history, store settings and saved backup files stay unchanged.`,
+      `Move all ${productCount} products to Recently deleted and clear the basket? You can recover products individually for 30 days. Utang, sales history, store settings and saved backup files stay unchanged.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -193,7 +193,7 @@ export default function Settings({
         (data.sales
           ? '\nReplaces sales history with ' + data.sales.length + ' sales.'
           : '\nOlder backup. Keeps sales history and resets stock.') +
-        '\n\nThis replaces stock, products, barcodes, price history, favorites and settings, and clears the basket. Back up your current catalog first.',
+        '\n\nThis replaces stock, products, barcodes, price history and settings, and clears the basket. Back up your current catalog first.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -307,8 +307,8 @@ export default function Settings({
               </Text>
             )}
             <Text style={caption}>
-              Save utang, stock, sales, products, barcodes, prices, history, favorites and settings
-              as a JSON file. Choose a folder outside the app. The basket is temporary.
+              Save utang, stock, sales, products, barcodes, prices, history and settings as a JSON
+              file. Choose a folder outside the app. The basket is temporary.
             </Text>
             <Text style={caption}>
               Last backup on this device ·{' '}
