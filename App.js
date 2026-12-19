@@ -10,9 +10,12 @@ import {
   Alert,
   SafeAreaView,
   StatusBar,
+  useWindowDimensions,
+  Platform,
 } from 'react-native';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { Feather } from '@expo/vector-icons';
+import { colors as c } from './theme';
 import Basket from './components/Basket';
 import { adjust, filterProducts, summarize, pesos } from './catalog';
 import { initializeDatabase, CATEGORIES } from './data/database';
@@ -20,6 +23,11 @@ import ProductCard from './components/ProductCard';
 import ProductFormModal from './components/ProductFormModal';
 
 function StoreCatalogScreen() {
+  const { width, fontScale } = useWindowDimensions();
+  const [list, setList] = useState(false);
+  const columns = list
+    ? 1
+    : Math.min(5, Math.max(1, Math.floor((width - 20) / (169 * Math.max(1, fontScale)))));
   const db = useSQLiteContext();
   const [products, setProducts] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,13 +77,16 @@ function StoreCatalogScreen() {
   const renderProduct = useCallback(
     ({ item }) => (
       <ProductCard
+        list={list}
+        width={columns === 1 ? '100%' : 100 / columns - 1.5 + '%'}
+        quantity={counts[item.id] || 0}
         item={item}
         onEdit={handleOpenEdit}
         onFavorite={toggleFavorite}
         onAdd={changeQuantity}
       />
     ),
-    [handleOpenEdit, toggleFavorite, changeQuantity],
+    [handleOpenEdit, toggleFavorite, changeQuantity, list, columns, counts, width, fontScale],
   );
 
   const handleSaveProduct = async (data) => {
@@ -102,42 +113,46 @@ function StoreCatalogScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-
-      {/* Top White Header Section */}
+      <StatusBar barStyle="light-content" backgroundColor={c.dark} />
       <View style={styles.topSection}>
         <View style={styles.headerRow}>
-          <Text style={styles.storeTitle}>Juditha’s Sari-Sari{'\n'}Store</Text>
-          <View style={styles.avatarBox}>
-            <Text style={styles.avatarLetter}>J</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storeTitle}>Juditha’s</Text>
+            <Text style={styles.subtitle}>SARI-SARI STORE</Text>
           </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.addBtn}
+            onPress={handleOpenAdd}
+          >
+            <Feather name="plus" size={18} color={c.dark} />
+            <Text style={styles.buttonText}>Add item</Text>
+          </TouchableOpacity>
         </View>
-
-        {/* Add Item Button */}
-        <TouchableOpacity style={styles.addBtn} onPress={handleOpenAdd}>
-          <Text style={styles.addBtnText}>Add item</Text>
-        </TouchableOpacity>
-
         {/* Search Bar */}
         <View style={styles.searchBox}>
           <Feather name="search" size={18} color="#747D8C" />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search product, brand, or category"
+            placeholder="Search products, brands…"
             placeholderTextColor="#747D8C"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            clearButtonMode="while-editing"
+            accessibilityLabel="Search products, brands or categories"
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
+            <TouchableOpacity
+              accessibilityLabel="Clear search"
+              hitSlop={10}
+              onPress={() => setSearchQuery('')}
+            >
               <Feather name="x-circle" size={18} color="#A4B0BE" />
             </TouchableOpacity>
           )}
         </View>
       </View>
 
-      <View>
+      <View style={{ backgroundColor: c.paper }}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -163,33 +178,56 @@ function StoreCatalogScreen() {
       {/* Catalog Body */}
       <View style={styles.bodySection}>
         <View style={styles.listHeader}>
-          <Text style={styles.sectionTitle}>Products</Text>
-          <Text style={styles.itemCount}>
-            Showing {visibleProducts.length} {visibleProducts.length === 1 ? 'item' : 'items'}
+          <Text numberOfLines={1} style={styles.sectionTitle}>
+            {filter === 'All' ? 'Products' : filter}
           </Text>
+          <Text style={styles.itemCount}>{visibleProducts.length}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={list ? 'Grid view' : 'List view'}
+            style={styles.switcher}
+            onPress={() => setList(!list)}
+          >
+            <Feather name={list ? 'grid' : 'list'} size={19} color={c.primary} />
+            <Text style={styles.buttonText}>{list ? 'Grid' : 'List'}</Text>
+          </TouchableOpacity>
         </View>
 
         <FlatList
-          key={filter}
+          key={filter + columns}
+          columnWrapperStyle={columns > 1 ? styles.columns : undefined}
           keyboardShouldPersistTaps="handled"
           data={visibleProducts}
           keyExtractor={(item) => String(item.id)}
-          numColumns={2}
+          numColumns={columns}
           contentContainerStyle={styles.gridContent}
           renderItem={renderProduct}
           ListEmptyComponent={
-            <Text style={styles.emptyText}>
-              {filter === 'Favorites' && !searchQuery.trim()
-                ? 'Tap a star on a product to save it here.'
-                : 'No matches. Try another category or search.'}
-            </Text>
+            <View style={styles.empty}>
+              <Feather name="search" size={28} color={c.muted} />
+              <Text style={styles.emptyText}>
+                {filter === 'Favorites' && !searchQuery.trim()
+                  ? 'Tap a star on a product to save it here.'
+                  : 'No matches. Try another category or search.'}
+              </Text>
+              <TouchableOpacity
+                style={styles.addBtn}
+                onPress={() => {
+                  setFilter('All');
+                  setSearchQuery('');
+                }}
+              >
+                <Text style={styles.buttonText}>Show all products</Text>
+              </TouchableOpacity>
+            </View>
           }
         />
       </View>
 
       {basket.count > 0 && (
         <TouchableOpacity style={styles.bar} onPress={() => setBasketOpen(true)}>
-          <Text style={styles.addBtnText}>View basket ({basket.count})</Text>
+          <Feather name="shopping-bag" color={c.gold} size={21} />
+          <Text style={[styles.addBtnText, { flex: 1 }]}>View basket ({basket.count})</Text>
           <Text style={styles.addBtnText}>{pesos(basket.total)}</Text>
         </TouchableOpacity>
       )}
@@ -226,115 +264,75 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  filters: { gap: 8, paddingHorizontal: 18, paddingBottom: 12 },
-  chip: {
-    backgroundColor: '#EEF3F8',
-    paddingHorizontal: 15,
-    minHeight: 42,
-    borderRadius: 22,
-    justifyContent: 'center',
-  },
-  chipText: { fontSize: 16, fontWeight: '600', color: '#344256' },
-  selected: { backgroundColor: '#1263C6' },
-  bar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: '#1263C6',
-    padding: 18,
-    borderRadius: 18,
-    margin: 12,
-  },
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.dark,
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
-  topSection: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 18,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 18,
-  },
-  storeTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#111111',
-    lineHeight: 34,
-  },
-  avatarBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: '#F1F4F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarLetter: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0084FF',
-  },
+  topSection: { padding: 18, paddingTop: 10, gap: 16 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  storeTitle: { fontSize: 28, fontWeight: '900', letterSpacing: -1, color: 'white' },
+  subtitle: { fontSize: 10, color: c.gold, letterSpacing: 2, fontWeight: '800', marginTop: 2 },
   addBtn: {
-    backgroundColor: '#0084FF',
-    borderRadius: 26,
-    paddingVertical: 15,
+    backgroundColor: c.gold,
+    borderRadius: 15,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    gap: 4,
+    paddingHorizontal: 14,
+    minHeight: 44,
   },
-  addBtnText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  buttonText: { fontWeight: '700', fontSize: 14, color: c.dark },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFEFEF',
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    gap: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    color: '#111',
-  },
-  bodySection: {
-    flex: 1,
-    backgroundColor: '#F2F4F7',
+    backgroundColor: 'white',
+    borderRadius: 15,
     paddingHorizontal: 14,
-    paddingTop: 18,
+    gap: 9,
   },
-  listHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 6,
-    marginBottom: 10,
+  searchInput: { flex: 1, color: c.ink, minHeight: 48, fontSize: 16 },
+  filters: { gap: 8, paddingHorizontal: 16, paddingTop: 14 },
+  chip: {
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: 'white',
+    borderWidth: 1,
+    borderColor: c.border,
   },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#111',
-  },
+  selected: { backgroundColor: c.primary, borderColor: c.primary },
+  chipText: { color: c.muted, fontWeight: '600', fontSize: 15 },
+  addBtnText: { fontSize: 15, fontWeight: '700', color: 'white' },
+  bodySection: { flex: 1, backgroundColor: c.paper, paddingHorizontal: 15 },
+  listHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  sectionTitle: { fontWeight: '800', color: c.ink, fontSize: 19, flexShrink: 1 },
   itemCount: {
-    fontSize: 13,
-    color: '#747D8C',
-    fontWeight: '500',
+    color: c.primary,
+    fontWeight: '700',
+    backgroundColor: c.mint,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 12,
   },
-  gridContent: {
-    paddingBottom: 30,
+  switcher: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 'auto',
+    gap: 6,
+    paddingHorizontal: 6,
+    minHeight: 44,
   },
-  emptyText: {
-    textAlign: 'center',
-    marginTop: 40,
-    fontSize: 15,
-    color: '#747D8C',
+  columns: { justifyContent: 'space-between' },
+  gridContent: { paddingBottom: 32, gap: 12 },
+  empty: { alignItems: 'center', gap: 14, padding: 24 },
+  emptyText: { color: c.muted, textAlign: 'center', fontSize: 16 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 19,
+    paddingBottom: Platform.OS === 'android' ? 32 : 19,
   },
 });

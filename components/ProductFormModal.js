@@ -12,6 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { colors as c } from '../theme';
 import { CATEGORIES } from '../data/database';
 
 export default function ProductFormModal({
@@ -69,22 +70,18 @@ export default function ProductFormModal({
   };
 
   const handleDeletePress = () => {
-    Alert.alert(
-      'Delete Product',
-      `Are you sure you want to remove "${product.name}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => onDelete(product.id),
-        },
-      ]
-    );
+    Alert.alert('Delete Product', `Are you sure you want to remove "${product.name}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => onDelete(product.id),
+      },
+    ]);
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
@@ -92,18 +89,16 @@ export default function ProductFormModal({
         <View style={styles.sheet}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>
-              {isEditing ? 'Edit Product' : 'Add a New Product'}
-            </Text>
+            <Text style={styles.title}>{isEditing ? 'Edit product' : 'New product'}</Text>
           </View>
 
-          <ScrollView contentContainerStyle={styles.formBody}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.formBody}>
             {/* PRODUCT NAME */}
             <Text style={styles.label}>PRODUCT NAME</Text>
             <TextInput
               style={styles.input}
               placeholder="e.g., Lucky Me! Pancit Canton"
-              placeholderTextColor="#999"
+              placeholderTextColor={c.muted}
               value={name}
               onChangeText={setName}
             />
@@ -115,7 +110,7 @@ export default function ProductFormModal({
                 <TextInput
                   style={styles.input}
                   placeholder="e.g., Lucky Me!"
-                  placeholderTextColor="#999"
+                  placeholderTextColor={c.muted}
                   value={brand}
                   onChangeText={setBrand}
                 />
@@ -125,7 +120,7 @@ export default function ProductFormModal({
                 <TextInput
                   style={styles.input}
                   placeholder="e.g., 1 Pack, 3 pieces"
-                  placeholderTextColor="#999"
+                  placeholderTextColor={c.muted}
                   value={unitSize}
                   onChangeText={setUnitSize}
                 />
@@ -141,7 +136,7 @@ export default function ProductFormModal({
                   <TextInput
                     style={styles.priceInput}
                     placeholder="0.00"
-                    placeholderTextColor="#999"
+                    placeholderTextColor={c.muted}
                     keyboardType="decimal-pad"
                     value={price}
                     onChangeText={setPrice}
@@ -195,10 +190,7 @@ export default function ProductFormModal({
           {/* Footer Action Bar */}
           <View style={styles.footer}>
             {isEditing ? (
-              <TouchableOpacity
-                style={styles.deleteBtn}
-                onPress={handleDeletePress}
-              >
+              <TouchableOpacity style={styles.deleteBtn} onPress={handleDeletePress}>
                 <Feather name="trash-2" size={16} color="#FFF" />
                 <Text style={styles.deleteText}>Delete</Text>
               </TouchableOpacity>
@@ -229,20 +221,23 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   sheet: {
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     overflow: 'hidden',
     maxHeight: '88%',
   },
   header: {
-    backgroundColor: '#F5F6FA',
+    backgroundColor: c.dark,
     paddingHorizontal: 22,
     paddingVertical: 20,
   },
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#111',
+    color: 'white',
   },
   formBody: {
     padding: 22,
@@ -255,7 +250,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   input: {
-    backgroundColor: '#F1F2F6',
+    backgroundColor: c.paper,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 13,
@@ -264,16 +259,15 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   row: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     gap: 12,
   },
-  halfCol: {
-    flex: 1,
-  },
+  halfCol: { minWidth: 126, flex: 1 },
   priceInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F1F2F6',
+    backgroundColor: c.paper,
     borderRadius: 12,
     paddingHorizontal: 14,
     marginBottom: 18,
@@ -294,7 +288,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F1F2F6',
+    backgroundColor: c.paper,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 13,
@@ -319,7 +313,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   categoryOptionSelected: {
-    backgroundColor: '#0084FF',
+    backgroundColor: c.primary,
   },
   categoryOptionText: {
     fontSize: 14,
@@ -331,10 +325,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   footer: {
+    flexWrap: 'wrap',
+    gap: 8,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#E5E6EA',
+    backgroundColor: c.paper,
     paddingHorizontal: 20,
     paddingVertical: 16,
   },
@@ -346,9 +342,9 @@ const styles = StyleSheet.create({
   deleteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E11D1D',
+    backgroundColor: '#A22F27',
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 14,
     borderRadius: 10,
     gap: 6,
   },
@@ -360,7 +356,7 @@ const styles = StyleSheet.create({
   cancelBtn: {
     backgroundColor: '#F8F9FA',
     paddingHorizontal: 18,
-    paddingVertical: 11,
+    paddingVertical: 14,
     borderRadius: 10,
   },
   cancelText: {
@@ -369,9 +365,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   saveBtn: {
-    backgroundColor: '#0084FF',
-    paddingHorizontal: 24,
-    paddingVertical: 11,
+    backgroundColor: c.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     borderRadius: 10,
   },
   saveText: {

@@ -1,134 +1,105 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { colors as c, categoryColors } from '../theme';
 
-function ProductCard({ item, onEdit, onFavorite, onAdd }) {
+function ProductCard({ item, onEdit, onFavorite, onAdd, quantity, list, width }) {
+  const accent = categoryColors[item.category] || c.primary;
   return (
-    <View style={styles.card}>
-      {/* Top Row: Favorite + Edit Button */}
-      <View style={styles.topRow}>
+    <View style={[styles.card, { width }, quantity > 0 && styles.active]}>
+      <View style={styles.toolbar}>
+        <View style={[styles.dot, { backgroundColor: accent }]} />
+        <Text numberOfLines={1} style={[styles.category, { color: accent }]}>
+          {item.category}
+        </Text>
         <TouchableOpacity
-          accessibilityRole="button"
+          style={styles.icon}
+          accessibilityRole="checkbox"
           accessibilityLabel={`Favorite ${item.name}`}
           accessibilityState={{ checked: !!item.favorite }}
           onPress={() => onFavorite(item.id)}
-          style={{ width: 42, height: 42, justifyContent: 'center' }}
         >
-          <Text style={{ fontSize: 26, color: item.favorite ? '#B66A00' : '#57606F' }}>
+          <Text style={{ fontSize: 24, color: item.favorite ? '#AC6500' : c.muted }}>
             {item.favorite ? '★' : '☆'}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.editBtn} onPress={() => onEdit(item)}>
-          <Feather name="edit-2" size={12} color="#555" />
-          <Text style={styles.editText}>Edit</Text>
+        <TouchableOpacity
+          style={styles.icon}
+          accessibilityLabel={`Edit ${item.name}`}
+          accessibilityRole="button"
+          onPress={() => onEdit(item)}
+        >
+          <Feather name="edit-2" color={c.muted} size={17} />
         </TouchableOpacity>
       </View>
-
-      <View style={styles.badge}>
-        <Text style={styles.badgeText} numberOfLines={1}>
-          {item.category}
+      <View style={list && styles.row}>
+        <View style={list && styles.grow}>
+          <Text style={styles.name}>{item.name}</Text>
+          <Text style={styles.meta}>
+            {[item.brand, item.unit_size || '1 pc'].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.price, list && styles.side]}>
+          ₱{Number(item.price).toFixed(2)}
         </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Add ${item.name} to basket`}
+          accessibilityHint={quantity ? quantity + ' already in basket' : undefined}
+          style={[styles.add, list && styles.compact, quantity > 0 && styles.filled]}
+          onPress={() => onAdd(item.id, 1)}
+        >
+          <Feather name="plus" size={18} color={quantity ? 'white' : c.primary} />
+          {(!list || quantity > 0) && (
+            <Text style={[styles.label, quantity > 0 && styles.white]}>
+              {quantity ? (list ? quantity : quantity + ' in basket') : 'Basket'}
+            </Text>
+          )}
+        </TouchableOpacity>
       </View>
-
-      <Text style={styles.name}>{item.name}</Text>
-      <Text style={styles.meta}>
-        {item.brand || 'Generic'} • {item.unit_size || '1 pc'}
-      </Text>
-
-      {/* Divider & Price */}
-      <View style={styles.divider} />
-
-      <Text style={styles.price}>₱{Number(item.price).toFixed(2)}</Text>
-      <TouchableOpacity
-        style={styles.add}
-        onPress={() => onAdd(item.id, 1)}
-        accessibilityRole="button"
-        accessibilityLabel={`Add ${item.name} to basket`}
-      >
-        <Text style={{ fontWeight: '700', color: '#1258A8' }}>+ Basket</Text>
-      </TouchableOpacity>
     </View>
   );
 }
-
 export default React.memo(ProductCard);
-
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'white',
+    paddingHorizontal: 12,
+    paddingBottom: 12,
     borderRadius: 18,
-    padding: 14,
-    margin: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: c.border,
   },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-    gap: 4,
-  },
-  badge: {
-    backgroundColor: '#F1F2F6',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    alignSelf: 'flex-start',
-    marginBottom: 6,
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#57606F',
-  },
-  editBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F1F2F6',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
-    gap: 4,
-  },
-  editText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#57606F',
-  },
-  name: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1E272E',
-    marginBottom: 4,
-    minHeight: 38,
-  },
-  meta: {
-    fontSize: 12,
-    color: '#747D8C',
-    marginBottom: 10,
-  },
-  divider: {
+  active: { borderColor: c.primary },
+  toolbar: { flexDirection: 'row', alignItems: 'center', marginRight: -8 },
+  dot: { width: 7, height: 7, borderRadius: 4, marginRight: 5 },
+  category: { flex: 1, fontSize: 12, fontWeight: '700' },
+  icon: { height: 44, width: 44, justifyContent: 'center', alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
+  grow: { flex: 1, minWidth: 104 },
+  name: { fontWeight: '700', fontSize: 16, color: c.ink },
+  meta: { fontSize: 13, color: c.muted, marginTop: 4, marginBottom: 6 },
+  price: {
+    fontSize: 25,
+    fontWeight: '800',
+    letterSpacing: -0.6,
+    color: c.dark,
     marginTop: 'auto',
-    height: 1,
-    backgroundColor: '#ECECEC',
-    marginBottom: 8,
+    paddingVertical: 8,
+    fontVariant: ['tabular-nums'],
   },
+  side: { marginTop: 0, maxWidth: '35%', fontSize: 22 },
   add: {
-    backgroundColor: '#E8F2FF',
+    minHeight: 44,
+    flexDirection: 'row',
+    gap: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
-    marginTop: 10,
+    backgroundColor: c.mint,
     borderRadius: 12,
   },
-  price: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#000000',
-  },
+  compact: { minWidth: 44, paddingHorizontal: 7 },
+  filled: { backgroundColor: c.primary },
+  label: { color: c.primary, fontWeight: '700', flexShrink: 1 },
+  white: { color: 'white' },
 });

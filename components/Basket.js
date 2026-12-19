@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  StatusBar,
   Alert,
   KeyboardAvoidingView,
   Modal,
@@ -12,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { colors as c } from '../theme';
 import { cashCents, pesos } from '../catalog';
 
 export default function Basket({ basket, onChange, onClose, onClear }) {
@@ -28,7 +30,13 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
 
   return (
     <Modal visible onRequestClose={onClose} animationType="slide">
-      <SafeAreaView style={styles.page}>
+      <SafeAreaView
+        style={[
+          styles.page,
+          { paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 },
+        ]}
+      >
+        <StatusBar barStyle="dark-content" backgroundColor={c.paper} />
         <KeyboardAvoidingView
           style={styles.page}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -43,7 +51,7 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
             {basket.lines.map((line) => (
               <View key={line.id} style={styles.card}>
                 <Text style={styles.name}>{line.name}</Text>
-                <Text>
+                <Text style={{ color: c.muted }}>
                   {line.unit_size || '1 pc'} · ₱{Number(line.price).toFixed(2)} each
                 </Text>
                 <View style={styles.line}>
@@ -67,7 +75,9 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
               </View>
             ))}
             <View style={styles.card}>
-              <Text style={styles.heading}>Total {pesos(basket.total)}</Text>
+              <Text style={[styles.heading, { color: c.primary, fontSize: 26 }]}>
+                Total {pesos(basket.total)}
+              </Text>
               <Text style={styles.label}>Cash received (₱)</Text>
               <TextInput
                 style={styles.input}
@@ -77,6 +87,28 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
                 placeholder="0.00"
                 accessibilityLabel="Cash received"
               />
+              <View style={styles.quick}>
+                {[50, 100, 200, 500, 1000]
+                  .filter((n) => n * 100 >= basket.total)
+                  .slice(0, 3)
+                  .map((n) => (
+                    <TouchableOpacity
+                      key={n}
+                      style={styles.note}
+                      accessibilityRole="button"
+                      onPress={() => setCash(String(n))}
+                    >
+                      <Text style={styles.noteText}>₱{n}</Text>
+                    </TouchableOpacity>
+                  ))}
+                <TouchableOpacity
+                  style={styles.note}
+                  accessibilityRole="button"
+                  onPress={() => setCash((basket.total / 100).toFixed(2))}
+                >
+                  <Text style={styles.noteText}>Exact</Text>
+                </TouchableOpacity>
+              </View>
               {!!cash.trim() && (
                 <Text
                   accessibilityLiveRegion="polite"
@@ -103,7 +135,16 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F2F4F7' },
+  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 6 },
+  note: {
+    backgroundColor: c.mint,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 12,
+  },
+  noteText: { color: c.primary, fontWeight: '700' },
+  page: { flex: 1, backgroundColor: c.paper },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -112,28 +153,28 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     flexWrap: 'wrap',
   },
-  heading: { fontSize: 22, fontWeight: '800', color: '#18273B' },
-  action: { color: '#1258A8', fontSize: 16, fontWeight: '700', paddingVertical: 16 },
+  heading: { fontSize: 22, fontWeight: '800', color: c.ink },
+  action: { color: c.primary, fontSize: 16, fontWeight: '700', paddingVertical: 16 },
   list: { padding: 16, gap: 12, paddingBottom: 48 },
   card: { backgroundColor: 'white', padding: 16, borderRadius: 18, gap: 6 },
-  name: { fontSize: 17, fontWeight: '700' },
+  name: { color: c.ink, fontSize: 17, fontWeight: '700' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6, flexWrap: 'wrap' },
   step: {
     width: 44,
     height: 44,
-    backgroundColor: '#E8F2FF',
+    backgroundColor: c.mint,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  amount: { marginLeft: 'auto', fontWeight: '700', fontSize: 18 },
+  amount: { color: c.primary, marginLeft: 'auto', fontWeight: '700', fontSize: 18 },
   label: { marginTop: 12, color: '#344256' },
   input: {
-    backgroundColor: '#F2F4F7',
+    backgroundColor: c.paper,
     borderRadius: 12,
     padding: 14,
     fontSize: 20,
-    color: '#18273B',
+    color: c.ink,
   },
   result: { fontSize: 19, fontWeight: '700', color: '#08704B', marginTop: 6 },
   warning: { color: '#AD351C' },
