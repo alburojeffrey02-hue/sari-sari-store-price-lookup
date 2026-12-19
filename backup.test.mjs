@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { restore, decodeBackup, encodeBackup, get } from './data/backup.js';
+import { restore, decodeBackup, encodeBackup, get, defaults } from './data/backup.js';
 import { filterProducts } from './catalog.js';
 
 const products = [
@@ -68,6 +68,7 @@ test('SQLite round trip and rollback after partial insert', async () => {
       .prepare('SELECT id,name,brand,unit_size,price,category,favorite FROM products ORDER BY id')
       .all()
       .map((row) => ({ ...row }));
+  assert.equal((await get(db, 'settings', defaults)).name, 'My Store');
   await restore(db, backup);
   assert.deepEqual(rows(), products);
   assert.deepEqual(await get(db, 'settings'), settings);

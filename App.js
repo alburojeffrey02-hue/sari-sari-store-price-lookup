@@ -20,7 +20,8 @@ import { conflict, codeKey, saveProduct } from './pricing';
 import QuickPrice from './components/QuickPrice';
 import { remember, recentIds, remove } from './data/activity';
 import Settings from './components/Settings';
-import { get, defaults } from './data/backup';
+import StoreStartup from './components/StoreStartup';
+import { get } from './data/backup';
 import { Palette, colors, night } from './theme';
 import Basket from './components/Basket';
 import { adjust, filterProducts, summarize, pesos } from './catalog';
@@ -28,9 +29,9 @@ import { initializeDatabase, CATEGORIES } from './data/database';
 import ProductCard from './components/ProductCard';
 import ProductFormModal from './components/ProductFormModal';
 
-function StoreCatalogScreen() {
+function StoreCatalogScreen({ initialSettings }) {
   const { width, fontScale } = useWindowDimensions();
-  const [settings, setSettings] = useState(defaults);
+  const [settings, setSettings] = useState(initialSettings);
   const [lastBackup, setLastBackup] = useState(null);
   const [open, setOpen] = useState(false);
   const c = settings.dark ? night : colors;
@@ -114,7 +115,6 @@ function StoreCatalogScreen() {
   useEffect(() => {
     loadProducts();
     recentIds(db).then(setRecent);
-    get(db, 'settings', defaults).then(setSettings);
     get(db, 'lastBackup', null).then(setLastBackup);
   }, [db, loadProducts]);
 
@@ -234,7 +234,7 @@ function StoreCatalogScreen() {
               <Text numberOfLines={2} adjustsFontSizeToFit style={styles.storeTitle}>
                 {settings.name}
               </Text>
-              <Text style={styles.subtitle}>SARI-SARI STORE</Text>
+              <Text style={styles.subtitle}>SariScan</Text>
             </View>
             <TouchableOpacity
               accessibilityLabel="Settings"
@@ -442,7 +442,7 @@ function StoreCatalogScreen() {
 export default function App() {
   return (
     <SQLiteProvider databaseName="judithas_store.db" onInit={initializeDatabase}>
-      <StoreCatalogScreen />
+      <StoreStartup Catalog={StoreCatalogScreen} />
     </SQLiteProvider>
   );
 }

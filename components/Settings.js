@@ -237,6 +237,7 @@ export default function Settings({
         >
           <View style={panel}>
             <Text style={label}>Store name</Text>
+            <Text style={caption}>This name appears at the top of the home screen inside the app.</Text>
             <TextInput
               accessibilityLabel="Store name"
               editable={!busy}

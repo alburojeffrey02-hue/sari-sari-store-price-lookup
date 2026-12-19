@@ -1,5 +1,5 @@
 import { codeKey, validDetails } from '../pricing.js';
-export const defaults = { name: 'Juditha’s', dark: false };
+export const defaults = { name: 'My Store', dark: false };
 const format = 'judithas-store-v2';
 export const maxBytes = 10 * 1024 * 1024;
 

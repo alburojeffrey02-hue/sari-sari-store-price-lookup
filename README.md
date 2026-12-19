@@ -1,15 +1,21 @@
-# Juditha’s Sari-Sari Store
+# SariScan
 
 An offline price checker and basket calculator for Philippine sari-sari stores. Look up products by name or barcode, manage tingi and bundle prices, and calculate change in pesos. The app stores your catalog on the device using SQLite.
 
 **Every fresh installation starts with an empty catalog.** No reset or sample data cleanup is needed.
+
+## Set up your store
+
+On first launch, enter your store name (up to 48 characters) and tap **Continue**, or tap **Skip** to use **My Store**. Both choices are saved on this device. You can change the name later in **Settings → Store name → Save settings**. The Android app label stays **SariScan**.
+
+Existing catalogs and saved settings open directly. Restoring a backup also restores the store name from that backup.
 
 ## Start your catalog
 
 1. Tap **Add first product**. Enter the product name, selling unit, and price. Choose a category and add a brand if you know it.
 2. To link a barcode, tap **Scan barcode** in the product form or type the code manually. Tap **Save**.
 3. Tap the star to pin a product to **Favorites**. Use **Add item** to keep building your catalog.
-4. Open **Settings** to change the store name or turn on dark mode.
+4. To enable dark mode, open **Settings**, switch on **Dark mode**, and tap **Save settings**.
 
 The eight categories are Food, Snacks, Beverages, Canned Goods, Condiments & Cooking, Personal Care, Household, and Liquor.
 
@@ -84,7 +90,7 @@ Open the project in a compatible version of Expo Go. Use a physical phone to tes
 node --test *.test.mjs
 ```
 
-The tests cover search, basket calculations, bundle pricing, duplicate detection, price history, backups, recovery, and empty-catalog initialization.
+The tests cover first-launch setup, search, basket calculations, bundle pricing, duplicate detection, price history, backups, recovery, and empty-catalog initialization.
 
 ### Build a standalone Android APK
 
