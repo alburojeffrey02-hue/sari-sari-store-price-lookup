@@ -1,9 +1,9 @@
-import { deals } from '../pricing';
+import { cents, deals } from '../pricing';
 import { pesos } from '../catalog';
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { Palette, categoryColors } from '../theme';
+import { Palette } from '../theme';
 
 function ProductCard({
   item,
@@ -15,10 +15,41 @@ function ProductCard({
   quantity,
   list,
   width,
+  fontScale,
 }) {
   const c = React.useContext(Palette);
   const styles = React.useMemo(() => makeStyles(c), [c]);
-  const accent = c.night ? c.primary : categoryColors[item.category] || c.primary;
+  const accent = c.primary;
+  const [details, setDetails] = React.useState(false);
+  const scale = Math.max(1, fontScale);
+  const bundles = deals(item);
+  const showDetails = () => {
+    onLookup(item.id);
+    setDetails(true);
+  };
+  const bundleButtons = bundles.map((d) => (
+    <TouchableOpacity
+      key={d.qty}
+      accessibilityRole="button"
+      accessibilityLabel={`Add ${d.qty} units of ${item.name}`}
+      onPress={() => {
+        setDetails(false);
+        onLookup(item.id);
+        onAdd(item.id, d.qty);
+      }}
+      style={{
+        minHeight: 44,
+        justifyContent: 'center',
+        borderTopWidth: 1,
+        borderColor: c.border,
+      }}
+    >
+      <Text style={{ color: c.primary, fontWeight: '700' }}>
+        + {d.qty} for {pesos(d.amount)}
+      </Text>
+    </TouchableOpacity>
+  ));
+  const meta = [item.brand, item.unit_size || '1 pc'].filter(Boolean).join(' · ');
   return (
     <View style={[styles.card, { width }, quantity > 0 && styles.active]}>
       <View style={styles.toolbar}>
@@ -36,7 +67,7 @@ function ProductCard({
           <Text
             style={{
               fontSize: 24,
-              color: item.favorite ? (c.night ? c.gold : '#AC6500') : c.muted,
+              color: item.favorite ? c.accent : c.muted,
             }}
           >
             {item.favorite ? '★' : '☆'}
@@ -53,31 +84,50 @@ function ProductCard({
       </View>
       <View style={list && styles.row}>
         <View style={list && styles.grow}>
-          <Text style={styles.name}>{item.name}</Text>
-          <Text style={styles.meta}>
-            {[item.brand, item.unit_size || '1 pc'].filter(Boolean).join(' · ')}
-          </Text>
-          {deals(item).map((d) => (
+          {list ? (
+            <>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.meta}>{meta}</Text>
+              {bundleButtons}
+            </>
+          ) : (
             <TouchableOpacity
-              key={d.qty}
               accessibilityRole="button"
-              accessibilityLabel={`Add ${d.qty} units of ${item.name}`}
-              onPress={() => {
-                onLookup(item.id);
-                onAdd(item.id, d.qty);
-              }}
-              style={{
-                minHeight: 44,
-                justifyContent: 'center',
-                borderTopWidth: 1,
-                borderColor: c.border,
-              }}
+              accessibilityLabel={'Details for ' + item.name}
+              onPress={showDetails}
             >
-              <Text style={{ color: c.primary, fontWeight: '700' }}>
-                + {d.qty} for {pesos(d.amount)}
+              <Text
+                numberOfLines={2}
+                style={[styles.name, { lineHeight: 20, height: Math.ceil(42 * scale) }]}
+              >
+                {item.name}
               </Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.meta, { height: Math.ceil(19 * scale), marginBottom: 0 }]}
+              >
+                {item.brand || 'Generic'}
+              </Text>
+              <View
+                style={{
+                  height: Math.ceil(24 * scale),
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={{ flex: 1, fontSize: 13, color: c.ink, fontWeight: '600' }}
+                >
+                  {item.unit_size || '1 pc'}
+                </Text>
+                {bundles.length > 0 && (
+                  <Text style={{ fontSize: 12, color: c.primary, fontWeight: '700' }}>Deals ›</Text>
+                )}
+              </View>
             </TouchableOpacity>
-          ))}
+          )}
         </View>
         <Text
           accessibilityRole="button"
@@ -87,7 +137,10 @@ function ProductCard({
           onLongPress={() => onQuick(item)}
           adjustsFontSizeToFit
           numberOfLines={1}
-          style={[styles.price, list && styles.side]}
+          style={[
+            styles.price,
+            list ? styles.side : { height: Math.ceil(34 * scale) + 16, lineHeight: 32 },
+          ]}
         >
           ₱{Number(item.price).toFixed(2)}
         </Text>
@@ -103,12 +156,51 @@ function ProductCard({
         >
           <Feather name="plus" size={18} color={quantity ? 'white' : c.primary} />
           {(!list || quantity > 0) && (
-            <Text style={[styles.label, quantity > 0 && styles.white]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.label, quantity > 0 && styles.white]}
+            >
               {quantity ? (list ? quantity : quantity + ' in basket') : 'Basket'}
             </Text>
           )}
         </TouchableOpacity>
       </View>
+      {details && (
+        <Modal visible transparent onRequestClose={() => setDetails(false)} animationType="fade">
+          <View
+            style={{ flex: 1, justifyContent: 'center', padding: 22, backgroundColor: '#0008' }}
+          >
+            <View
+              style={{
+                maxHeight: '85%',
+                backgroundColor: c.surface,
+                borderRadius: 20,
+                padding: 20,
+              }}
+            >
+              <ScrollView>
+                <Text style={styles.name}>{item.name}</Text>
+                <Text style={styles.meta}>
+                  {item.category} · {meta}
+                </Text>
+                <Text
+                  style={{ color: c.primary, fontWeight: '800', fontSize: 24, marginVertical: 12 }}
+                >
+                  {pesos(cents(item.price))}
+                </Text>
+                {bundleButtons}
+              </ScrollView>
+              <TouchableOpacity
+                style={[styles.add, { backgroundColor: c.confirm, marginTop: 12 }]}
+                onPress={() => setDetails(false)}
+              >
+                <Text style={[styles.label, styles.white]}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -136,7 +228,7 @@ const makeStyles = (c) =>
       fontSize: 25,
       fontWeight: '800',
       letterSpacing: -0.6,
-      color: c.ink,
+      color: c.primary,
       marginTop: 'auto',
       paddingVertical: 8,
       fontVariant: ['tabular-nums'],
@@ -148,7 +240,7 @@ const makeStyles = (c) =>
       gap: 4,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: c.mint,
+      backgroundColor: c.tint,
       borderRadius: 12,
     },
     compact: { minWidth: 44, paddingHorizontal: 7 },

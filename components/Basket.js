@@ -1,8 +1,8 @@
+import { useConfirmation } from './Confirmation';
 import { cents } from '../pricing';
 import React, { useState } from 'react';
 import {
   StatusBar,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -18,6 +18,7 @@ import { Palette } from '../theme';
 import { cashCents, pesos } from '../catalog';
 
 export default function Basket({ basket, onChange, onClose, onClear }) {
+  const { ask, overlay, dismiss } = useConfirmation();
   const c = React.useContext(Palette);
   const styles = React.useMemo(() => makeStyles(c), [c]);
   const [cash, setCash] = useState('');
@@ -25,14 +26,14 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
   const difference = paid === null ? null : paid - basket.total;
 
   function clear() {
-    Alert.alert('Clear basket?', 'Remove all items and reset cash received?', [
+    ask('Clear basket?', 'Remove all items and reset cash received?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Clear', style: 'destructive', onPress: onClear },
     ]);
   }
 
   return (
-    <Modal visible onRequestClose={onClose} animationType="slide">
+    <Modal visible onRequestClose={overlay ? dismiss : onClose} animationType="slide">
       <SafeAreaView
         style={[
           styles.page,
@@ -141,6 +142,7 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      {overlay}
     </Modal>
   );
 }
@@ -149,7 +151,7 @@ const makeStyles = (c) =>
   StyleSheet.create({
     quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 6 },
     note: {
-      backgroundColor: c.mint,
+      backgroundColor: c.tint,
       minHeight: 44,
       justifyContent: 'center',
       paddingHorizontal: 12,
@@ -174,7 +176,7 @@ const makeStyles = (c) =>
     step: {
       width: 44,
       height: 44,
-      backgroundColor: c.mint,
+      backgroundColor: c.tint,
       borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
@@ -188,6 +190,6 @@ const makeStyles = (c) =>
       fontSize: 20,
       color: c.ink,
     },
-    result: { fontSize: 19, fontWeight: '700', color: c.primary, marginTop: 6 },
+    result: { fontSize: 19, fontWeight: '700', color: c.success, marginTop: 6 },
     warning: { color: c.warning },
   });

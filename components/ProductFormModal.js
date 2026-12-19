@@ -1,3 +1,4 @@
+import { useConfirmation } from './Confirmation';
 import React, { useState, useEffect } from 'react';
 import {
   Modal,
@@ -35,6 +36,7 @@ export default function ProductFormModal({
   onSave,
   onDelete,
 }) {
+  const { ask, overlay, dismiss } = useConfirmation();
   const c = React.useContext(Palette);
   const styles = React.useMemo(() => makeStyles(c), [c]);
   const isEditing = Boolean(product?.id);
@@ -54,12 +56,20 @@ export default function ProductFormModal({
         style={{
           paddingVertical: 14,
           paddingHorizontal: 10,
-          backgroundColor: c.mint,
+          backgroundColor: title === 'Remove' ? c.danger : c.tint,
           borderRadius: 12,
           marginBottom: 14,
         }}
       >
-        <Text style={{ color: c.primary, textAlign: 'center', fontWeight: '700' }}>{title}</Text>
+        <Text
+          style={{
+            color: title === 'Remove' ? 'white' : c.primary,
+            textAlign: 'center',
+            fontWeight: '700',
+          }}
+        >
+          {title}
+        </Text>
       </TouchableOpacity>
     );
   }
@@ -128,7 +138,7 @@ export default function ProductFormModal({
   };
 
   const handleDeletePress = () => {
-    Alert.alert(
+    ask(
       'Delete Product',
       `Move "${product.name}" to Recently deleted? You can restore it in Settings for 30 days.`,
       [
@@ -147,7 +157,7 @@ export default function ProductFormModal({
       visible={visible}
       animationType="slide"
       transparent
-      onRequestClose={scan ? () => setScan(false) : onClose}
+      onRequestClose={overlay ? dismiss : scan ? () => setScan(false) : onClose}
     >
       {lookup ? (
         <Scanner scanToBasket={scanToBasket} basket={basket} onRead={lookup} onClose={onClose} />
@@ -346,6 +356,7 @@ export default function ProductFormModal({
           </View>
         </KeyboardAvoidingView>
       )}
+      {overlay}
     </Modal>
   );
 }
@@ -480,7 +491,7 @@ const makeStyles = (c) =>
     deleteBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#A22F27',
+      backgroundColor: c.danger,
       paddingHorizontal: 14,
       paddingVertical: 14,
       borderRadius: 10,
@@ -498,12 +509,12 @@ const makeStyles = (c) =>
       borderRadius: 10,
     },
     cancelText: {
-      color: c.ink,
+      color: c.warning,
       fontWeight: '600',
       fontSize: 14,
     },
     saveBtn: {
-      backgroundColor: c.fill,
+      backgroundColor: c.confirm,
       paddingHorizontal: 16,
       paddingVertical: 14,
       borderRadius: 10,

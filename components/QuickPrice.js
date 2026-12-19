@@ -68,13 +68,13 @@ export default function QuickPrice({ item, onClose, onSave }) {
           {error && <Text style={{ color: c.warning }}>Could not save. Please try again.</Text>}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <TouchableOpacity disabled={busy} onPress={onClose}>
-              <Text style={{ color: c.primary, padding: 14 }}>Cancel</Text>
+              <Text style={{ color: c.warning, padding: 14 }}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
               disabled={busy || amount === null}
               style={{
                 borderRadius: 12,
-                backgroundColor: c.fill,
+                backgroundColor: c.confirm,
                 opacity: busy || amount === null ? 0.5 : 1,
               }}
               onPress={submit}

@@ -12,12 +12,14 @@ import {
   ScrollView,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Palette } from '../theme';
 import { useAudioPlayer } from 'expo-audio';
 import { acceptScan } from '../data/activity';
 import { pesos } from '../catalog';
 import { validCode } from '../pricing';
 
 export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
+  const c = React.useContext(Palette);
   const [permission, request] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -63,14 +65,28 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
   }
   function action(label, press) {
     return (
-      <TouchableOpacity accessibilityRole="button" style={s.action} onPress={press}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={[
+          s.action,
+          {
+            backgroundColor:
+              label === 'Cancel'
+                ? c.danger
+                : ['Done', 'Use code', 'Allow camera'].includes(label)
+                  ? c.confirm
+                  : c.fill,
+          },
+        ]}
+        onPress={press}
+      >
         <Text style={s.label}>{label}</Text>
       </TouchableOpacity>
     );
   }
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: '#083E38' }}
+      style={{ flex: 1, backgroundColor: c.night ? c.paper : c.dark }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
@@ -92,7 +108,7 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
                 style={[
                   s.action,
                   {
-                    backgroundColor: continuous === !!i ? '#FFD276' : '#DEF5EC',
+                    backgroundColor: continuous === !!i ? c.fill : c.surface,
                     flex: 1,
                     margin: 3,
                   },
@@ -104,7 +120,9 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
                   setLastCode('');
                 }}
               >
-                <Text style={s.label}>{name}</Text>
+                <Text style={[s.label, { color: continuous === !!i ? 'white' : c.primary }]}>
+                  {name}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -157,9 +175,9 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
           </>
         )}
         <TextInput
-          style={{ backgroundColor: 'white', color: '#122F2D', padding: 15, borderRadius: 12 }}
+          style={{ backgroundColor: c.surface, color: c.ink, padding: 15, borderRadius: 12 }}
           placeholder="Enter barcode"
-          placeholderTextColor="#536966"
+          placeholderTextColor={c.muted}
           accessibilityLabel="Enter barcode"
           autoCapitalize="none"
           autoCorrect={false}
@@ -182,6 +200,6 @@ const s = StyleSheet.create({
     flexWrap: 'wrap',
   },
   text: { color: 'white', fontSize: 16 },
-  action: { backgroundColor: '#FFD276', padding: 14, borderRadius: 14 },
-  label: { fontWeight: '700', color: '#083E38', textAlign: 'center' },
+  action: { padding: 14, borderRadius: 14 },
+  label: { fontWeight: '700', color: 'white', textAlign: 'center' },
 });

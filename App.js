@@ -36,9 +36,10 @@ function StoreCatalogScreen() {
   const c = settings.dark ? night : colors;
   const styles = React.useMemo(() => makeStyles(c), [c]);
   const [list, setList] = useState(false);
+  const [gridWidth, setGridWidth] = useState(width - 30);
   const columns = list
     ? 1
-    : Math.min(5, Math.max(1, Math.floor((width - 20) / (169 * Math.max(1, fontScale)))));
+    : Math.min(5, Math.max(1, Math.floor((gridWidth + 12) / (156 * Math.max(1, fontScale)))));
   const db = useSQLiteContext();
   const [quick, setQuick] = useState(null);
   const [recent, setRecent] = useState([]);
@@ -135,7 +136,8 @@ function StoreCatalogScreen() {
     ({ item }) => (
       <ProductCard
         list={list}
-        width={columns === 1 ? '100%' : 100 / columns - 1.5 + '%'}
+        width={columns === 1 ? '100%' : Math.floor((gridWidth - 12 * (columns - 1)) / columns)}
+        fontScale={fontScale}
         quantity={counts[item.id] || 0}
         item={item}
         onEdit={handleOpenEdit}
@@ -153,7 +155,7 @@ function StoreCatalogScreen() {
       list,
       columns,
       counts,
-      width,
+      gridWidth,
       fontScale,
     ],
   );
@@ -222,7 +224,10 @@ function StoreCatalogScreen() {
   return (
     <Palette.Provider value={c}>
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor={c.dark} />
+        <StatusBar
+          barStyle={c.night ? 'light-content' : 'dark-content'}
+          backgroundColor={c.surface}
+        />
         <View style={styles.topSection}>
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
@@ -237,14 +242,14 @@ function StoreCatalogScreen() {
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
               onPress={() => setOpen(true)}
             >
-              <Feather name="settings" color="white" size={22} />
+              <Feather name="settings" color={c.primary} size={22} />
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.addBtn}
               onPress={handleOpenAdd}
             >
-              <Feather name="plus" size={18} color={c.dark} />
+              <Feather name="plus" size={18} color="white" />
               <Text style={styles.buttonText}>Add item</Text>
             </TouchableOpacity>
           </View>
@@ -326,6 +331,7 @@ function StoreCatalogScreen() {
           </View>
 
           <FlatList
+            onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
             key={filter + columns}
             columnWrapperStyle={columns > 1 ? styles.columns : undefined}
             keyboardShouldPersistTaps="handled"
@@ -360,7 +366,7 @@ function StoreCatalogScreen() {
 
         {basket.count > 0 && (
           <TouchableOpacity style={styles.bar} onPress={() => setBasketOpen(true)}>
-            <Feather name="shopping-bag" color={c.gold} size={21} />
+            <Feather name="shopping-bag" color="white" size={21} />
             <Text style={[styles.addBtnText, { flex: 1 }]}>View basket ({basket.count})</Text>
             <Text style={styles.addBtnText}>{pesos(basket.total)}</Text>
           </TouchableOpacity>
@@ -439,15 +445,15 @@ const makeStyles = (c) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: c.dark,
+      backgroundColor: c.surface,
       paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
     },
     topSection: { padding: 18, paddingTop: 10, gap: 16 },
     headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    storeTitle: { fontSize: 28, fontWeight: '900', letterSpacing: -1, color: 'white' },
-    subtitle: { fontSize: 10, color: c.gold, letterSpacing: 2, fontWeight: '800', marginTop: 2 },
+    storeTitle: { fontSize: 28, fontWeight: '900', letterSpacing: -1, color: c.ink },
+    subtitle: { fontSize: 10, color: c.primary, letterSpacing: 2, fontWeight: '800', marginTop: 2 },
     addBtn: {
-      backgroundColor: c.gold,
+      backgroundColor: c.fill,
       borderRadius: 15,
       flexDirection: 'row',
       alignItems: 'center',
@@ -455,11 +461,11 @@ const makeStyles = (c) =>
       paddingHorizontal: 14,
       minHeight: 44,
     },
-    buttonText: { fontWeight: '700', fontSize: 14, color: c.dark },
+    buttonText: { fontWeight: '700', fontSize: 14, color: 'white' },
     searchBox: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: c.surface,
+      backgroundColor: c.paper,
       borderRadius: 15,
       paddingHorizontal: 14,
       gap: 9,
@@ -484,7 +490,7 @@ const makeStyles = (c) =>
     itemCount: {
       color: c.primary,
       fontWeight: '700',
-      backgroundColor: c.mint,
+      backgroundColor: c.tint,
       paddingHorizontal: 9,
       paddingVertical: 3,
       borderRadius: 12,
@@ -497,11 +503,12 @@ const makeStyles = (c) =>
       paddingHorizontal: 6,
       minHeight: 44,
     },
-    columns: { justifyContent: 'space-between' },
+    columns: { gap: 12, justifyContent: 'flex-start' },
     gridContent: { paddingBottom: 32, gap: 12 },
     empty: { alignItems: 'center', gap: 14, padding: 24 },
     emptyText: { color: c.muted, textAlign: 'center', fontSize: 16 },
     bar: {
+      backgroundColor: c.fill,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,

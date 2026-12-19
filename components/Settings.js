@@ -1,3 +1,4 @@
+import { useConfirmation } from './Confirmation';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -29,6 +30,7 @@ export default function Settings({
   onClose,
 }) {
   const db = useSQLiteContext();
+  const { ask, overlay, dismiss } = useConfirmation();
   const c = React.useContext(Palette);
   const [name, setName] = useState(settings.name);
   const [dark, setDark] = useState(settings.dark);
@@ -53,7 +55,7 @@ export default function Settings({
     await refresh();
   }
   function erase(row) {
-    Alert.alert(
+    ask(
       'Permanently delete?',
       row.item.name +
         ' and its price history will be removed from this device. This cannot be undone.',
@@ -82,7 +84,7 @@ export default function Settings({
         disabled={busy || disabled}
         onPress={press}
         style={{
-          backgroundColor: primary ? c.fill : c.mint,
+          backgroundColor: primary ? c.confirm : c.tint,
           opacity: busy || disabled ? 0.55 : 1,
           borderRadius: 12,
           padding: 14,
@@ -152,7 +154,7 @@ export default function Settings({
         'Choose a JSON backup created by this app. Nothing was changed.',
       );
     }
-    Alert.alert(
+    ask(
       'Replace current catalog?',
       data.settings.name +
         ' · ' +
@@ -164,7 +166,6 @@ export default function Settings({
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Restore',
-          style: 'destructive',
           onPress: () =>
             run(async () => {
               await restore(db, data);
@@ -180,7 +181,8 @@ export default function Settings({
       visible
       animationType="slide"
       onRequestClose={() => {
-        if (!busy) onClose();
+        if (overlay) dismiss();
+        else if (!busy) onClose();
       }}
     >
       <SafeAreaView
@@ -204,7 +206,9 @@ export default function Settings({
         >
           <Text style={{ ...label, fontSize: 25, fontWeight: '800' }}>Settings</Text>
           <TouchableOpacity disabled={busy} onPress={onClose} hitSlop={10}>
-            <Text style={{ ...label, color: c.primary }}>{dirty ? 'Cancel' : 'Done'}</Text>
+            <Text style={{ ...label, color: dirty ? c.warning : c.success }}>
+              {dirty ? 'Cancel' : 'Done'}
+            </Text>
           </TouchableOpacity>
         </View>
         <ScrollView
@@ -231,6 +235,7 @@ export default function Settings({
             >
               <Text style={label}>Dark mode</Text>
               <Switch
+                trackColor={{ true: c.fill, false: c.border }}
                 accessibilityLabel="Dark mode"
                 disabled={busy}
                 value={dark}
@@ -282,7 +287,7 @@ export default function Settings({
                     {row.item.brand} · ₱{Number(row.item.price).toFixed(2)} · Expires{' '}
                     {new Date(row.removed + retention).toLocaleDateString()}
                   </Text>
-                  {button('Restore product', () => run(() => bringBack(row.key)))}
+                  {button('Restore product', () => run(() => bringBack(row.key)), true)}
                   <TouchableOpacity disabled={busy} onPress={() => erase(row)}>
                     <Text style={{ color: c.warning, textAlign: 'center', padding: 12 }}>
                       Delete forever
@@ -294,6 +299,7 @@ export default function Settings({
           <Text style={caption}>Offline price lookup · Version {version}</Text>
         </ScrollView>
       </SafeAreaView>
+      {overlay}
     </Modal>
   );
 }
