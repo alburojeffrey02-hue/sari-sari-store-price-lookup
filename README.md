@@ -2,13 +2,15 @@
 
 # SariScan
 
-An offline price checker, basket calculator, sales tracker, and utang ledger for Philippine sari-sari stores. Look up products by name or barcode, manage tingi and bundle prices, and calculate change in pesos. The app stores your catalog on the device using SQLite.
+SariScan helps Philippine sari-sari stores check prices, scan barcodes, and record cash and credit sales in pesos. It works offline and stores products, receipts, and utang records in SQLite on your device.
 
-**Every fresh installation starts with an empty catalog.** No reset or sample data cleanup is needed.
+**Just checking prices?** Add your products and use search or the scanner. Inventory starts off, and you can use the basket as a calculator without completing a sale.
+
+[Store setup](#set-up-your-store) · [Checkout](#record-a-sale) · [Utang](#utang-tracker) · [Backups](#back-up-and-recover-data) · [Developer setup](#run-locally) · [Build an APK](#build-a-standalone-android-apk)
 
 ## Set up your store
 
-On first launch, enter your store name (up to 48 characters) and tap **Continue**, or tap **Skip** to use **My Store**. Both choices are saved on this device. You can change the name later in **Settings → Store name → Save settings**. The Android app label stays **SariScan**.
+A fresh installation starts with an empty catalog. On first launch, enter your store name (up to 48 characters) and tap **Continue**, or tap **Skip** to use **My Store**. Both choices are saved on this device. You can change the name later in **Settings → Store name → Save settings**. The Android app label stays **SariScan**.
 
 Existing catalogs and saved settings open directly. Restoring a backup also restores the store name from that backup.
 
@@ -77,6 +79,12 @@ Tap **View basket** to adjust quantities, review savings, and enter cash receive
 
 Tap **Sales History** in the bottom bar to see today's sales total in pesos and receipts ordered newest first. Tap a receipt for quantities, selling units, prices, bundle-adjusted totals, cash, and change. Receipts stay on this device even when you rename or delete products. Recording a sale works with inventory off.
 
+### How the daily total works
+
+**Today** uses your phone’s local date. When you open Sales History on a new day, the total starts at ₱0 until you complete a sale. Earlier receipts remain available below the summary. If the tab stayed open overnight, switch to **Home** and back to **Sales History** to refresh it.
+
+The total includes the full value of credit sales. Use the **Utang** tab to check how much customers still owe.
+
 ## Utang tracker
 
 Tap **Utang** in the bottom bar to see the total outstanding, search customers, and open a dated account history. Each customer needs a unique name or nickname. Capitalization and extra spaces are ignored, so use distinct labels such as “Ana Cruz” and “Ana Reyes” for customers who share a first name.
@@ -109,7 +117,7 @@ Switching tracking off hides counts and pauses stock deductions. Counts are reta
 
 ## Back up and recover data
 
-Catalogs stay on each device. To move from Expo Go to a standalone APK, or to another phone, save a backup first and restore it in the new installation.
+**Back up before uninstalling or switching phones.** Store data stays on each device. To move from Expo Go to a standalone APK, or to another phone, save a backup first and restore it in the new installation.
 
 | Settings option | What it does |
 | --- | --- |
@@ -133,6 +141,10 @@ npx expo start
 
 Open the project in a compatible version of Expo Go. Use a physical phone to test camera scanning, flashlight, sound, and vibration.
 
+### Update an existing checkout
+
+Run `git pull --ff-only origin main` from the project directory. If `package.json` or `package-lock.json` changed, run `npm ci` before starting Expo. For a README-only change, no reinstall or rebuild is needed.
+
 ### Run tests
 
 ```sh
@@ -147,14 +159,21 @@ The white storefront and barcode appear on a blue background when SariScan launc
 
 ### Build a standalone Android APK
 
-The `preview` profile in [eas.json](./eas.json) uses internal distribution. From the project directory, sign in to an Expo account and start the cloud build.
+The `preview` profile in [eas.json](./eas.json) uses internal distribution. This repository is linked to an existing Expo project through `expo.extra.eas.projectId` in [app.json](./app.json).
+
+- **Maintainers** should sign in with an account that has access to the linked project. Keep the Android package and signing key unchanged when updating an installed copy.
+- **Building your own fork?** Remove the original project ID from your copy, choose your own Android package name, and link your own Expo project with `npx eas-cli@latest init` after signing in.
+
+Run these commands from the project directory.
 
 ```sh
 npx eas-cli@latest login
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-Follow the prompts to link the Expo project and configure Android signing. For updates to an existing installation, keep the same Android package and signing key. Download the APK from the completed build page and install it on the phone. Once installed, the app runs without Expo Go or a development server.
+Follow the signing prompts. When the build finishes, download the APK from the build page and install it on your phone. Look for **SariScan** and the blue storefront icon in the app drawer. The installed app runs independently of Expo Go.
+
+To update an existing installation, save a backup first and install the new APK over the existing app. Pulling source changes on your computer leaves the APK on your phone unchanged.
 
 [Expo guide to building and installing APKs](https://docs.expo.dev/build-reference/apk/)
 
