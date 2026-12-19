@@ -8,6 +8,7 @@
       "package": "com.alburo.judithasstore"
     },
     "plugins": [
+      "./plugins/withPatchedGradle",
       "expo-sqlite",
       ["expo-audio",{"microphonePermission":false,"recordAudioAndroid":false,"enableBackgroundPlayback":false}],
       ["expo-camera",{"cameraPermission":"Scan barcodes to find and register store products.","microphonePermission":false,"recordAudioAndroid":false}]
