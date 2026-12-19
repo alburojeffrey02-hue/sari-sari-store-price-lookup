@@ -9,9 +9,22 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.CAMERA"
       ],
-      "package": "com.alburo.judithasstore"
+      "package": "com.alburo.judithasstore",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive.png",
+        "backgroundColor": "#005FCC"
+      }
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#005FCC"
+        }
+      ],
       "expo-sqlite",
       [
         "expo-audio",
@@ -34,6 +47,7 @@
       "eas": {
         "projectId": "bc104211-e5db-4599-b33f-fddd650827a4"
       }
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }

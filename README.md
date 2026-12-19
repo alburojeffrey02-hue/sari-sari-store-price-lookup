@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="SariScan storefront with a tiled roof and barcode" width="112" />
+
 # SariScan
 
 An offline price checker and basket calculator for Philippine sari-sari stores. Look up products by name or barcode, manage tingi and bundle prices, and calculate change in pesos. The app stores your catalog on the device using SQLite.
@@ -91,6 +93,10 @@ node --test *.test.mjs
 ```
 
 The tests cover first-launch setup, search, basket calculations, bundle pricing, duplicate detection, price history, backups, recovery, and empty-catalog initialization.
+
+### App icon and launch screen
+
+The white storefront and barcode appear on a blue background when SariScan launches. The [app icon](assets/icon.png), [Android adaptive foreground](assets/adaptive.png), and [splash artwork](assets/splash.png) are configured in `app.json`. Build and install a new APK to see branding changes.
 
 ### Build a standalone Android APK
 
