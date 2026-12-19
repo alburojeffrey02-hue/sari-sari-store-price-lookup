@@ -5,7 +5,7 @@ An offline-first mobile product catalog and price checker built with **React Nat
 ## Features
 
 - **100% Offline Storage:** Uses an on-device SQLite database that works with zero internet connectivity.
-- **Pre-Seeded Store Catalog:** Automatically initializes with 204 sari-sari store products across 8 categories (*Food, Snacks, Beverages, Canned Goods, Condiments & Cooking, Personal Care, Household,* and *Liquor*).
+- **Empty catalog on first launch.** Tap **Add first product** to start your own catalog. The eight categories are ready to use. No reset is needed. Updates preserve products already saved on your device.
 - **Instant Search:** Real-time filtering by product name, brand, or category.
 - **Full CRUD Management:**
   - **Add Product:** Quickly add new store items with product name, brand, unit/size (including multi-piece bundle pricing like `3 pieces` for `₱5.00`), price in Philippine Pesos (`₱`), and category.
@@ -26,5 +26,5 @@ An offline-first mobile product catalog and price checker built with **React Nat
 │   ├── ProductCard.js             2-column grid product card component
 │   └── ProductFormModal.js        Reusable Add / Edit / Delete product modal
 └── data/
-    ├── database.js                SQLite schema initialization & transaction seeding
-    └── initialProducts.json       204 pre-populated store items
+    ├── database.js                Creates the database without adding products
+    └── initialProducts.json       Empty list, unused at startup
