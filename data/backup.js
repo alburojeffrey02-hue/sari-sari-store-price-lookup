@@ -1,5 +1,6 @@
+import { codeKey, validDetails } from '../pricing.js';
 export const defaults = { name: 'Juditha’s', dark: false };
-const format = 'judithas-store-v1';
+const format = 'judithas-store-v2';
 export const maxBytes = 10 * 1024 * 1024;
 
 function validName(value) {
@@ -8,7 +9,7 @@ function validName(value) {
 function validate(data) {
   const { settings, products, createdAt } = data;
   if (
-    data.format !== format ||
+    ![format, 'judithas-store-v1'].includes(data.format) ||
     !validName(createdAt) ||
     !Number.isFinite(Date.parse(createdAt)) ||
     !validName(settings?.name) ||
@@ -18,6 +19,7 @@ function validate(data) {
     !products.length
   )
     throw new Error('Invalid or empty store backup');
+  const codes = new Set();
   const seen = new Set();
   for (const p of products) {
     if (
@@ -33,6 +35,9 @@ function validate(data) {
       ![0, 1].includes(p.favorite)
     )
       throw new Error('Invalid product');
+    if (!validDetails(p) || (p.barcode && codes.has(codeKey(p.barcode))))
+      throw new Error('Invalid pricing or duplicate barcode');
+    if (p.barcode) codes.add(codeKey(p.barcode));
     seen.add(p.id);
   }
   return { format, createdAt, products, settings: { name: settings.name, dark: settings.dark } };
@@ -64,8 +69,19 @@ export async function restore(db, data) {
     await tx.runAsync('DELETE FROM products');
     for (const p of products) {
       await tx.runAsync(
-        'INSERT INTO products (id,name,brand,unit_size,price,category,favorite) VALUES (?,?,?,?,?,?,?)',
-        [p.id, p.name, p.brand, p.unit_size, p.price, p.category, p.favorite],
+        'INSERT INTO products (id,name,brand,unit_size,price,category,favorite,barcode,tiers,history) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        [
+          p.id,
+          p.name,
+          p.brand,
+          p.unit_size,
+          p.price,
+          p.category,
+          p.favorite,
+          p.barcode || null,
+          p.tiers ?? '[]',
+          p.history ?? '[]',
+        ],
       );
     }
     await put(tx, 'settings', settings);

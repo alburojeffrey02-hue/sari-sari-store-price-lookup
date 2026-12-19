@@ -30,6 +30,15 @@ export async function initializeDatabase(db) {
     await db.execAsync('ALTER TABLE products ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0');
   }
 
+  for (const [key, type] of [
+    ['barcode', 'TEXT'],
+    ['tiers', "TEXT NOT NULL DEFAULT '[]'"],
+    ['history', "TEXT NOT NULL DEFAULT '[]'"],
+  ]) {
+    if (!columns.some((column) => column.name === key))
+      await db.execAsync(`ALTER TABLE products ADD COLUMN ${key} ${type}`);
+  }
+  await db.execAsync('CREATE UNIQUE INDEX IF NOT EXISTS barcode_unique ON products(barcode)');
   if (await db.getFirstAsync("SELECT 1 FROM preferences WHERE key='initialized'")) return;
   await db.withTransactionAsync(async () => {
     const row = await db.getFirstAsync('SELECT COUNT(*) as count FROM products');

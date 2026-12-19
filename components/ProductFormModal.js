@@ -14,9 +14,20 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { Palette } from '../theme';
 import { CATEGORIES } from '../data/database';
+import Scanner from './Scanner';
+import { cashCents, pesos } from '../catalog';
+import { validCode, deals, historyFor, validDeals } from '../pricing';
+
+function describe(snapshot) {
+  return [
+    snapshot.unit + ' · ' + pesos(snapshot.amount),
+    ...snapshot.deals.map((d) => d.qty + ' for ' + pesos(d.amount)),
+  ].join(' / ');
+}
 
 export default function ProductFormModal({
   visible,
+  lookup,
   product, // null when adding, object when editing
   onClose,
   onSave,
@@ -24,7 +35,32 @@ export default function ProductFormModal({
 }) {
   const c = React.useContext(Palette);
   const styles = React.useMemo(() => makeStyles(c), [c]);
-  const isEditing = Boolean(product);
+  const isEditing = Boolean(product?.id);
+  const [barcode, setBarcode] = useState('');
+  const [scan, setScan] = useState(false);
+  const [rows, setRows] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const events = React.useMemo(() => historyFor(product), [product]);
+  function change(index, key, value) {
+    setRows(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
+  }
+  function action(title, press) {
+    return (
+      <TouchableOpacity
+        accessibilityRole="button"
+        onPress={press}
+        style={{
+          paddingVertical: 14,
+          paddingHorizontal: 10,
+          backgroundColor: c.mint,
+          borderRadius: 12,
+          marginBottom: 14,
+        }}
+      >
+        <Text style={{ color: c.primary, textAlign: 'center', fontWeight: '700' }}>{title}</Text>
+      </TouchableOpacity>
+    );
+  }
 
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
@@ -34,7 +70,13 @@ export default function ProductFormModal({
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
 
   useEffect(() => {
-    if (product) {
+    setScan(false);
+    setShowHistory(false);
+    setBarcode(product?.barcode || '');
+    setRows(
+      deals(product).map((d) => ({ qty: String(d.qty), price: (d.amount / 100).toFixed(2) })),
+    );
+    if (product?.id) {
       setName(product.name);
       setBrand(product.brand || '');
       setUnitSize(product.unit_size || '');
@@ -55,8 +97,18 @@ export default function ProductFormModal({
       Alert.alert('Missing Info', 'Please enter a product name.');
       return;
     }
-    const parsedPrice = parseFloat(price);
-    if (isNaN(parsedPrice) || parsedPrice < 0) {
+    if (barcode.trim() && !validCode(barcode.trim()))
+      return Alert.alert('Invalid barcode', 'Use up to 128 printable characters.');
+    const tiers = rows
+      .map((r) => ({ qty: /^\d+$/.test(r.qty) ? Number(r.qty) : 0, amount: cashCents(r.price) }))
+      .sort((a, b) => a.qty - b.qty);
+    if (!validDeals(tiers))
+      return Alert.alert(
+        'Check bundle prices',
+        'Enter unique quantities from 2 to 99,999 and a total price for each bundle.',
+      );
+    const amount = cashCents(price);
+    if (amount === null) {
       Alert.alert('Invalid Price', 'Please enter a valid price in Pesos.');
       return;
     }
@@ -66,7 +118,9 @@ export default function ProductFormModal({
       name: name.trim(),
       brand: brand.trim() || 'Generic',
       unit_size: unitSize.trim() || '1 piece',
-      price: parsedPrice,
+      price: amount / 100,
+      tiers: JSON.stringify(tiers),
+      barcode: barcode.trim() || null,
       category,
     });
   };
@@ -83,134 +137,209 @@ export default function ProductFormModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.overlay}
-      >
-        <View style={styles.sheet}>
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.title}>{isEditing ? 'Edit product' : 'New product'}</Text>
-          </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.formBody}>
-            {/* PRODUCT NAME */}
-            <Text style={styles.label}>PRODUCT NAME</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., Lucky Me! Pancit Canton"
-              placeholderTextColor={c.muted}
-              value={name}
-              onChangeText={setName}
-            />
-
-            {/* BRAND & UNIT/SIZE ROW */}
-            <View style={styles.row}>
-              <View style={styles.halfCol}>
-                <Text style={styles.label}>BRAND</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="e.g., Lucky Me!"
-                  placeholderTextColor={c.muted}
-                  value={brand}
-                  onChangeText={setBrand}
-                />
-              </View>
-              <View style={styles.halfCol}>
-                <Text style={styles.label}>UNIT / SIZE</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="e.g., 1 Pack, 3 pieces"
-                  placeholderTextColor={c.muted}
-                  value={unitSize}
-                  onChangeText={setUnitSize}
-                />
-              </View>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={scan ? () => setScan(false) : onClose}
+    >
+      {lookup ? (
+        <Scanner onRead={lookup} onClose={onClose} />
+      ) : scan ? (
+        <Scanner
+          onRead={(value) => {
+            setBarcode(value);
+            setScan(false);
+          }}
+          onClose={() => setScan(false)}
+        />
+      ) : (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.overlay}
+        >
+          <View style={styles.sheet}>
+            {/* Header */}
+            <View style={styles.header}>
+              <Text style={styles.title}>{isEditing ? 'Edit product' : 'New product'}</Text>
             </View>
 
-            {/* PRICE & CATEGORY ROW */}
-            <View style={styles.row}>
-              <View style={styles.halfCol}>
-                <Text style={styles.label}>PRICE</Text>
-                <View style={styles.priceInputWrap}>
-                  <Text style={styles.pesoSign}>₱</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.formBody}>
+              {product?.barcode && !isEditing && (
+                <Text style={styles.label}>New barcode · {product.barcode}</Text>
+              )}
+              {/* PRODUCT NAME */}
+              <Text style={styles.label}>PRODUCT NAME</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g., Lucky Me! Pancit Canton"
+                placeholderTextColor={c.muted}
+                value={name}
+                onChangeText={setName}
+              />
+
+              {/* BRAND & UNIT/SIZE ROW */}
+              <View style={styles.row}>
+                <View style={styles.halfCol}>
+                  <Text style={styles.label}>BRAND</Text>
                   <TextInput
-                    style={styles.priceInput}
-                    placeholder="0.00"
+                    style={styles.input}
+                    placeholder="e.g., Lucky Me!"
                     placeholderTextColor={c.muted}
-                    keyboardType="decimal-pad"
-                    value={price}
-                    onChangeText={setPrice}
+                    value={brand}
+                    onChangeText={setBrand}
+                  />
+                </View>
+                <View style={styles.halfCol}>
+                  <Text style={styles.label}>UNIT / SIZE</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g., 1 Pack, 3 pieces"
+                    placeholderTextColor={c.muted}
+                    value={unitSize}
+                    onChangeText={setUnitSize}
                   />
                 </View>
               </View>
 
-              <View style={styles.halfCol}>
-                <Text style={styles.label}>CATEGORY</Text>
-                <TouchableOpacity
-                  style={styles.dropdownBtn}
-                  onPress={() => setShowCategoryPicker(!showCategoryPicker)}
-                >
-                  <Text style={styles.dropdownText} numberOfLines={1}>
-                    {category}
-                  </Text>
-                  <Feather name="chevron-down" size={18} color={c.muted} />
+              {/* PRICE & CATEGORY ROW */}
+              <View style={styles.row}>
+                <View style={styles.halfCol}>
+                  <Text style={styles.label}>PRICE</Text>
+                  <View style={styles.priceInputWrap}>
+                    <Text style={styles.pesoSign}>₱</Text>
+                    <TextInput
+                      style={styles.priceInput}
+                      placeholder="0.00"
+                      placeholderTextColor={c.muted}
+                      keyboardType="decimal-pad"
+                      value={price}
+                      onChangeText={setPrice}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.halfCol}>
+                  <Text style={styles.label}>CATEGORY</Text>
+                  <TouchableOpacity
+                    style={styles.dropdownBtn}
+                    onPress={() => setShowCategoryPicker(!showCategoryPicker)}
+                  >
+                    <Text style={styles.dropdownText} numberOfLines={1}>
+                      {category}
+                    </Text>
+                    <Feather name="chevron-down" size={18} color={c.muted} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Category Options List */}
+              {showCategoryPicker && (
+                <View style={styles.categoryList}>
+                  {CATEGORIES.map((cat) => (
+                    <TouchableOpacity
+                      key={cat}
+                      style={[
+                        styles.categoryOption,
+                        category === cat && styles.categoryOptionSelected,
+                      ]}
+                      onPress={() => {
+                        setCategory(cat);
+                        setShowCategoryPicker(false);
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.categoryOptionText,
+                          category === cat && styles.categoryOptionTextSelected,
+                        ]}
+                      >
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              <Text style={styles.label}>BARCODE · OPTIONAL</Text>
+              <TextInput
+                style={styles.input}
+                accessibilityLabel="Product barcode"
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={barcode}
+                onChangeText={setBarcode}
+                placeholder="Enter code"
+                placeholderTextColor={c.muted}
+              />
+              {action('Scan barcode', () => setScan(true))}
+              <Text style={styles.label}>BUNDLE PRICES</Text>
+              <Text style={{ color: c.muted, marginBottom: 12 }}>
+                Each quantity counts the unit above. For ₱2 per piece or 3 for ₱5, set the unit to 1
+                piece, price to 2, then enter 3 and 5 below. The basket uses the lowest total.
+              </Text>
+              {rows.map((row, i) => (
+                <View key={i} style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+                  <TextInput
+                    accessibilityLabel={'Quantity ' + (i + 1)}
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="Qty"
+                    placeholderTextColor={c.muted}
+                    keyboardType="number-pad"
+                    value={row.qty}
+                    onChangeText={(v) => change(i, 'qty', v)}
+                  />
+                  <TextInput
+                    accessibilityLabel={'Bundle price ' + (i + 1)}
+                    style={[styles.input, { flex: 1.4 }]}
+                    placeholder="₱ total"
+                    placeholderTextColor={c.muted}
+                    keyboardType="decimal-pad"
+                    value={row.price}
+                    onChangeText={(v) => change(i, 'price', v)}
+                  />
+                  {action('Remove', () => setRows(rows.filter((_, j) => j !== i)))}
+                </View>
+              ))}
+              {rows.length < 30 &&
+                action('+ Add bundle', () => setRows([...rows, { qty: '', price: '' }]))}
+              {isEditing &&
+                action('Price history (' + events.length + ')', () => setShowHistory(!showHistory))}
+              {showHistory && !events.length && (
+                <Text style={{ color: c.muted }}>No price changes recorded.</Text>
+              )}
+              {showHistory &&
+                events.map((event, i) => (
+                  <View key={i} style={{ marginBottom: 16 }}>
+                    <Text style={styles.label}>{new Date(event.date).toLocaleString()}</Text>
+                    <Text style={{ color: c.muted }}>Before · {describe(event.before)}</Text>
+                    <Text style={{ color: c.ink }}>After · {describe(event.after)}</Text>
+                  </View>
+                ))}
+            </ScrollView>
+
+            {/* Footer Action Bar */}
+            <View style={styles.footer}>
+              {isEditing ? (
+                <TouchableOpacity style={styles.deleteBtn} onPress={handleDeletePress}>
+                  <Feather name="trash-2" size={16} color="#FFF" />
+                  <Text style={styles.deleteText}>Delete</Text>
+                </TouchableOpacity>
+              ) : (
+                <View />
+              )}
+
+              <View style={styles.rightActions}>
+                <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.saveBtn} onPress={handleSavePress}>
+                  <Text style={styles.saveText}>Save</Text>
                 </TouchableOpacity>
               </View>
             </View>
-
-            {/* Category Options List */}
-            {showCategoryPicker && (
-              <View style={styles.categoryList}>
-                {CATEGORIES.map((cat) => (
-                  <TouchableOpacity
-                    key={cat}
-                    style={[
-                      styles.categoryOption,
-                      category === cat && styles.categoryOptionSelected,
-                    ]}
-                    onPress={() => {
-                      setCategory(cat);
-                      setShowCategoryPicker(false);
-                    }}
-                  >
-                    <Text
-                      style={[
-                        styles.categoryOptionText,
-                        category === cat && styles.categoryOptionTextSelected,
-                      ]}
-                    >
-                      {cat}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-          </ScrollView>
-
-          {/* Footer Action Bar */}
-          <View style={styles.footer}>
-            {isEditing ? (
-              <TouchableOpacity style={styles.deleteBtn} onPress={handleDeletePress}>
-                <Feather name="trash-2" size={16} color="#FFF" />
-                <Text style={styles.deleteText}>Delete</Text>
-              </TouchableOpacity>
-            ) : (
-              <View />
-            )}
-
-            <View style={styles.rightActions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
-                <Text style={styles.cancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.saveBtn} onPress={handleSavePress}>
-                <Text style={styles.saveText}>Save</Text>
-              </TouchableOpacity>
-            </View>
           </View>
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      )}
     </Modal>
   );
 }

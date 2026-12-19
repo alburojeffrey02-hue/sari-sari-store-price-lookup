@@ -1,3 +1,4 @@
+import { cents } from '../pricing';
 import React, { useState } from 'react';
 import {
   StatusBar,
@@ -59,6 +60,11 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
                 <Text style={{ color: c.muted }}>
                   {line.unit_size || '1 pc'} · ₱{Number(line.price).toFixed(2)} each
                 </Text>
+                {line.subtotal < line.quantity * cents(line.price) && (
+                  <Text style={{ color: c.primary, fontWeight: '700' }}>
+                    Bundle savings {pesos(line.quantity * cents(line.price) - line.subtotal)}
+                  </Text>
+                )}
                 <View style={styles.line}>
                   <TouchableOpacity
                     style={styles.step}

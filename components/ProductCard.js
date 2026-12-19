@@ -1,3 +1,5 @@
+import { deals } from '../pricing';
+import { pesos } from '../catalog';
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -45,6 +47,24 @@ function ProductCard({ item, onEdit, onFavorite, onAdd, quantity, list, width })
           <Text style={styles.meta}>
             {[item.brand, item.unit_size || '1 pc'].filter(Boolean).join(' · ')}
           </Text>
+          {deals(item).map((d) => (
+            <TouchableOpacity
+              key={d.qty}
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${d.qty} units of ${item.name}`}
+              onPress={() => onAdd(item.id, d.qty)}
+              style={{
+                minHeight: 44,
+                justifyContent: 'center',
+                borderTopWidth: 1,
+                borderColor: c.border,
+              }}
+            >
+              <Text style={{ color: c.primary, fontWeight: '700' }}>
+                + {d.qty} for {pesos(d.amount)}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
         <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.price, list && styles.side]}>
           ₱{Number(item.price).toFixed(2)}

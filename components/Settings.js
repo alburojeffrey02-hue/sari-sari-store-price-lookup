@@ -104,7 +104,7 @@ export default function Settings({ settings, lastBackup, onBackup, onSave, onRes
         data.products.length +
         ' products\n' +
         new Date(data.createdAt).toLocaleString() +
-        '\n\nThis replaces products, favorites and settings, and clears the basket. Back up your current catalog first.',
+        '\n\nThis replaces products, barcodes, price history, favorites and settings, and clears the basket. Back up your current catalog first.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -187,8 +187,8 @@ export default function Settings({ settings, lastBackup, onBackup, onSave, onRes
           <View style={panel}>
             <Text style={{ ...label, fontSize: 19 }}>Backup and restore</Text>
             <Text style={caption}>
-              Save products, prices, favorites and settings as a JSON file. Choose a folder outside
-              the app. The basket is temporary.
+              Save products, barcodes, prices, history, favorites and settings as a JSON file.
+              Choose a folder outside the app. The basket is temporary.
             </Text>
             <Text style={caption}>
               Last backup on this device ·{' '}

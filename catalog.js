@@ -1,3 +1,4 @@
+import { lineCost, codeKey } from './pricing.js';
 const aliases = {
   kape: ['coffee', 'cafe', 'nescafe', 'kopiko', 'great taste'],
   gatas: ['milk', 'bear brand'],
@@ -32,12 +33,17 @@ function normalize(text) {
 }
 
 export function filterProducts(products, filter, search) {
+  const match =
+    search.trim() && products.find((p) => p.barcode && codeKey(p.barcode) === codeKey(search));
   const terms = normalize(search).split(/\s+/).filter(Boolean);
   return products.filter((item) => {
     if (filter === 'Favorites' ? !item.favorite : filter !== 'All' && item.category !== filter)
       return false;
+    if (match) return item.id === match.id;
     if (!terms.length) return true;
-    const text = normalize([item.name, item.brand, item.category, item.unit_size].join(' '));
+    const text = normalize(
+      [item.name, item.brand, item.category, item.unit_size, item.barcode].join(' '),
+    );
     return terms.every((term) => {
       if (/^\d+(?:\.\d+)?(?:kg|g|ml|l|pcs)$/.test(term)) return text.split(' ').includes(term);
       return (
@@ -61,7 +67,7 @@ export function summarize(products, counts) {
     .map((item) => ({
       ...item,
       quantity: counts[item.id],
-      subtotal: Math.round(Number(item.price).toFixed(2) * 100) * counts[item.id],
+      subtotal: lineCost(item, counts[item.id]),
     }));
   return {
     lines,

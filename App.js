@@ -8,6 +8,7 @@ import {
   FlatList,
   ScrollView,
   Alert,
+  Keyboard,
   SafeAreaView,
   StatusBar,
   useWindowDimensions,
@@ -15,6 +16,7 @@ import {
 } from 'react-native';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { Feather } from '@expo/vector-icons';
+import { conflict, codeKey, saveProduct } from './pricing';
 import Settings from './components/Settings';
 import { get, defaults } from './data/backup';
 import { Palette, colors, night } from './theme';
@@ -41,6 +43,18 @@ function StoreCatalogScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
 
+  const [scanning, setScanning] = useState(false);
+  const saving = React.useRef(false);
+  function scan(code) {
+    setScanning(false);
+    setFilter('All');
+    const found = products.find((p) => codeKey(p.barcode) === codeKey(code));
+    setSearchQuery(found ? code : '');
+    if (!found) {
+      setEditingProduct({ barcode: code });
+      setModalVisible(true);
+    }
+  }
   const [filter, setFilter] = useState('All');
   const [counts, setCounts] = useState({});
   const [basketOpen, setBasketOpen] = useState(false);
@@ -99,19 +113,39 @@ function StoreCatalogScreen() {
   );
 
   const handleSaveProduct = async (data) => {
-    if (data.id) {
-      await db.runAsync(
-        'UPDATE products SET name = ?, brand = ?, unit_size = ?, price = ?, category = ? WHERE id = ?',
-        [data.name, data.brand, data.unit_size, data.price, data.category, data.id],
+    if (saving.current) return;
+    const duplicate = conflict(products, data);
+    if (duplicate) {
+      const sameCode = data.barcode && codeKey(data.barcode) === codeKey(duplicate.barcode);
+      Alert.alert(
+        sameCode ? 'Barcode already registered' : 'Duplicate product',
+        duplicate.name +
+          ' · ' +
+          duplicate.brand +
+          ' · ' +
+          duplicate.unit_size +
+          ' already exists. Check the name, brand, size or barcode.',
+        [
+          { text: 'Keep editing', style: 'cancel' },
+          { text: 'Open existing', onPress: () => handleOpenEdit(duplicate) },
+        ],
       );
-    } else {
-      await db.runAsync(
-        'INSERT INTO products (name, brand, unit_size, price, category) VALUES (?, ?, ?, ?, ?)',
-        [data.name, data.brand, data.unit_size, data.price, data.category],
-      );
+      return;
     }
-    setModalVisible(false);
-    loadProducts();
+    saving.current = true;
+    try {
+      await saveProduct(db, data);
+      setModalVisible(false);
+      if (data.barcode && (!data.id || searchQuery === editingProduct?.barcode)) {
+        setFilter('All');
+        setSearchQuery(data.barcode);
+      } else if (!data.barcode && editingProduct?.barcode === searchQuery) setSearchQuery('');
+      await loadProducts();
+    } catch {
+      Alert.alert('Unable to save product', 'Check the barcode and try again.');
+    } finally {
+      saving.current = false;
+    }
   };
 
   const handleDeleteProduct = async (id) => {
@@ -169,6 +203,17 @@ function StoreCatalogScreen() {
                 <Feather name="x-circle" size={18} color="#A4B0BE" />
               </TouchableOpacity>
             )}
+            <TouchableOpacity
+              accessibilityLabel="Scan barcode"
+              accessibilityRole="button"
+              style={{ minHeight: 44, width: 40, alignItems: 'center', justifyContent: 'center' }}
+              onPress={() => {
+                Keyboard.dismiss();
+                setScanning(true);
+              }}
+            >
+              <Feather name="camera" size={23} color={c.primary} />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -267,9 +312,13 @@ function StoreCatalogScreen() {
 
         {/* Add / Edit Modal */}
         <ProductFormModal
-          visible={modalVisible}
+          visible={modalVisible || scanning}
+          lookup={scanning ? scan : null}
           product={editingProduct}
-          onClose={() => setModalVisible(false)}
+          onClose={() => {
+            setScanning(false);
+            setModalVisible(false);
+          }}
           onSave={handleSaveProduct}
           onDelete={handleDeleteProduct}
         />
