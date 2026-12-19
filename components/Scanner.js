@@ -20,6 +20,7 @@ import { validCode } from '../pricing';
 
 export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
   const c = React.useContext(Palette);
+  const textStyle = [s.text, { color: c.ink }];
   const [permission, request] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -86,12 +87,12 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
   }
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: c.night ? c.paper : c.dark }}
+      style={{ flex: 1, backgroundColor: c.night ? c.paper : c.surface }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
         <View style={s.row}>
-          <Text style={[s.text, { fontSize: 22, fontWeight: '800' }]}>Scan barcode</Text>
+          <Text style={[textStyle, { fontSize: 22, fontWeight: '800' }]}>Scan barcode</Text>
           {action(continuous ? 'Done' : 'Cancel', () => {
             locked.current = true;
             onClose();
@@ -108,7 +109,7 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
                 style={[
                   s.action,
                   {
-                    backgroundColor: continuous === !!i ? c.fill : c.surface,
+                    backgroundColor: continuous === !!i ? c.fill : c.tint,
                     flex: 1,
                     margin: 3,
                   },
@@ -129,16 +130,16 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
         )}
         {continuous && (
           <View style={{ gap: 6 }}>
-            <Text style={[s.text, { fontWeight: '800' }]}>
+            <Text style={[textStyle, { fontWeight: '800' }]}>
               Basket ({basket.count}) · {pesos(basket.total)}
             </Text>
-            <Text accessibilityLiveRegion="polite" style={s.text}>
+            <Text accessibilityLiveRegion="polite" style={textStyle}>
               {message || 'Scan items to add them automatically.'}
             </Text>
           </View>
         )}
         {failed ? (
-          <Text style={s.text}>Camera unavailable. Enter the code below.</Text>
+          <Text style={textStyle}>Camera unavailable. Enter the code below.</Text>
         ) : permission?.granted ? (
           <>
             <CameraView
@@ -152,12 +153,12 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
               onBarcodeScanned={({ data }) => read(data)}
             />
             {continuous && lastCode && action('Add one more', () => read(lastCode, true))}
-            <Text style={s.text}>Center one barcode in the camera view.</Text>
+            <Text style={textStyle}>Center one barcode in the camera view.</Text>
             {action(torch ? 'Turn flashlight off' : 'Turn flashlight on', () => setTorch(!torch))}
           </>
         ) : (
           <>
-            <Text style={s.text}>
+            <Text style={textStyle}>
               Allow camera access to scan product barcodes, or type the code below.
             </Text>
             {permission &&
@@ -175,7 +176,12 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
           </>
         )}
         <TextInput
-          style={{ backgroundColor: c.surface, color: c.ink, padding: 15, borderRadius: 12 }}
+          style={{
+            backgroundColor: c.night ? c.surface : c.paper,
+            color: c.ink,
+            padding: 15,
+            borderRadius: 12,
+          }}
           placeholder="Enter barcode"
           placeholderTextColor={c.muted}
           accessibilityLabel="Enter barcode"
@@ -185,7 +191,7 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
           onChangeText={setManual}
           onSubmitEditing={() => read(manual, true)}
         />
-        {invalid && <Text style={s.text}>Enter a barcode of 1–128 printable characters.</Text>}
+        {invalid && <Text style={textStyle}>Enter a barcode of 1–128 printable characters.</Text>}
         {action('Use code', () => read(manual, true))}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -199,7 +205,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
   },
-  text: { color: 'white', fontSize: 16 },
+  text: { fontSize: 16 },
   action: { padding: 14, borderRadius: 14 },
   label: { fontWeight: '700', color: 'white', textAlign: 'center' },
 });

@@ -19,7 +19,7 @@ function ProductCard({
 }) {
   const c = React.useContext(Palette);
   const styles = React.useMemo(() => makeStyles(c), [c]);
-  const accent = c.primary;
+  const priceColor = c.night ? c.ink : '#000000';
   const [details, setDetails] = React.useState(false);
   const scale = Math.max(1, fontScale);
   const bundles = deals(item);
@@ -45,18 +45,15 @@ function ProductCard({
       }}
     >
       <Text style={{ color: c.primary, fontWeight: '700' }}>
-        + {d.qty} for {pesos(d.amount)}
+        + {d.qty} for <Text style={{ color: priceColor }}>{pesos(d.amount)}</Text>
       </Text>
     </TouchableOpacity>
   ));
   const meta = [item.brand, item.unit_size || '1 pc'].filter(Boolean).join(' · ');
   return (
     <View style={[styles.card, { width }, quantity > 0 && styles.active]}>
-      <View style={styles.toolbar}>
-        <View style={[styles.dot, { backgroundColor: accent }]} />
-        <Text numberOfLines={1} style={[styles.category, { color: accent }]}>
-          {item.category}
-        </Text>
+      <View style={[styles.toolbar, !list && styles.gridToolbar]}>
+        {list && <Text style={styles.category}>{item.category}</Text>}
         <TouchableOpacity
           style={styles.icon}
           accessibilityRole="checkbox"
@@ -82,6 +79,13 @@ function ProductCard({
           <Feather name="edit-2" color={c.muted} size={17} />
         </TouchableOpacity>
       </View>
+      {!list && (
+        <View
+          style={{ minHeight: Math.ceil(32 * scale), justifyContent: 'center', marginBottom: 5 }}
+        >
+          <Text style={styles.category}>{item.category}</Text>
+        </View>
+      )}
       <View style={list && styles.row}>
         <View style={list && styles.grow}>
           {list ? (
@@ -185,7 +189,7 @@ function ProductCard({
                   {item.category} · {meta}
                 </Text>
                 <Text
-                  style={{ color: c.primary, fontWeight: '800', fontSize: 24, marginVertical: 12 }}
+                  style={{ color: priceColor, fontWeight: '800', fontSize: 24, marginVertical: 12 }}
                 >
                   {pesos(cents(item.price))}
                 </Text>
@@ -217,8 +221,15 @@ const makeStyles = (c) =>
     },
     active: { borderColor: c.primary },
     toolbar: { flexDirection: 'row', alignItems: 'center', marginRight: -8 },
-    dot: { width: 7, height: 7, borderRadius: 4, marginRight: 5 },
-    category: { flex: 1, fontSize: 12, fontWeight: '700' },
+    gridToolbar: { justifyContent: 'space-between', marginLeft: -10 },
+    category: {
+      flexShrink: 1,
+      marginRight: 'auto',
+      color: c.primary,
+      lineHeight: 16,
+      fontSize: 12,
+      fontWeight: '700',
+    },
     icon: { height: 44, width: 44, justifyContent: 'center', alignItems: 'center' },
     row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
     grow: { flex: 1, minWidth: 104 },
@@ -228,7 +239,7 @@ const makeStyles = (c) =>
       fontSize: 25,
       fontWeight: '800',
       letterSpacing: -0.6,
-      color: c.primary,
+      color: c.night ? c.ink : '#000000',
       marginTop: 'auto',
       paddingVertical: 8,
       fontVariant: ['tabular-nums'],
