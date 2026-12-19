@@ -12,7 +12,6 @@
       "package": "com.alburo.judithasstore"
     },
     "plugins": [
-      "./plugins/withPatchedGradle",
       "expo-sqlite",
       [
         "expo-audio",
