@@ -1,4 +1,8 @@
+import React from 'react';
 export const colors = {
+  surface: 'white',
+  fill: '#006B59',
+  warning: '#AD351C',
   ink: '#122F2D',
   muted: '#536966',
   primary: '#006B59',
@@ -19,3 +23,17 @@ export const categoryColors = {
   Household: '#006B59',
   Liquor: '#75443B',
 };
+
+export const night = {
+  ...colors,
+  night: true,
+  surface: '#19332F',
+  paper: '#0E211E',
+  border: '#34534C',
+  ink: '#F1FBF6',
+  muted: '#B0C7C1',
+  primary: '#7DE4C4',
+  mint: '#21493F',
+  warning: '#FFAC99',
+};
+export const Palette = React.createContext(colors);

@@ -1,10 +1,52 @@
+const aliases = {
+  kape: ['coffee', 'cafe', 'nescafe', 'kopiko', 'great taste'],
+  gatas: ['milk', 'bear brand'],
+  asukal: ['sugar'],
+  tinapay: ['bread'],
+  sabon: ['soap', 'detergent'],
+  tubig: ['water'],
+  mantika: ['cooking oil'],
+  suka: ['vinegar'],
+  toyo: ['soy sauce'],
+  sardinas: ['sardines'],
+  kendi: ['candy'],
+  pansit: ['pancit'],
+  pcs: ['pieces', 'piece'],
+  pc: ['piece'],
+  pkt: ['pack'],
+  kg: ['kilogram'],
+  ml: ['milliliter'],
+  ltr: ['liter'],
+  g: ['gram'],
+};
+
+function normalize(text) {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/(\d)\s*(?:pcs?|pieces?)\b/g, '$1pcs')
+    .replace(/(\d)\s+(?=(?:g|kg|ml|l)\b)/g, '$1')
+    .replace(/[^a-z0-9.]+/g, ' ')
+    .trim();
+}
+
 export function filterProducts(products, filter, search) {
-  const term = search.trim().toLowerCase();
-  return products.filter(
-    (item) =>
-      (filter === 'All' || (filter === 'Favorites' ? item.favorite : item.category === filter)) &&
-      [item.name, item.brand, item.category].some((value) => value?.toLowerCase().includes(term)),
-  );
+  const terms = normalize(search).split(/\s+/).filter(Boolean);
+  return products.filter((item) => {
+    if (filter === 'Favorites' ? !item.favorite : filter !== 'All' && item.category !== filter)
+      return false;
+    if (!terms.length) return true;
+    const text = normalize([item.name, item.brand, item.category, item.unit_size].join(' '));
+    return terms.every((term) => {
+      if (/^\d+(?:\.\d+)?(?:kg|g|ml|l|pcs)$/.test(term)) return text.split(' ').includes(term);
+      return (
+        text.includes(term) ||
+        (Object.prototype.hasOwnProperty.call(aliases, term) &&
+          aliases[term].some((a) => text.includes(a)))
+      );
+    });
+  });
 }
 
 export function adjust(counts, id, delta) {

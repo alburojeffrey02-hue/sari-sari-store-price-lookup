@@ -14,6 +14,7 @@ export const CATEGORIES = [
 export async function initializeDatabase(db) {
   await db.execAsync(`
     PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY,value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS products (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -25,19 +26,21 @@ export async function initializeDatabase(db) {
   `);
 
   const columns = await db.getAllAsync('PRAGMA table_info(products)');
-  if (!columns.some(column => column.name === 'favorite')) {
+  if (!columns.some((column) => column.name === 'favorite')) {
     await db.execAsync('ALTER TABLE products ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0');
   }
 
-  const row = await db.getFirstAsync('SELECT COUNT(*) as count FROM products');
-  if (row && row.count === 0) {
-    await db.withTransactionAsync(async () => {
+  if (await db.getFirstAsync("SELECT 1 FROM preferences WHERE key='initialized'")) return;
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync('SELECT COUNT(*) as count FROM products');
+    if (row && row.count === 0) {
       for (const item of initialProducts) {
         await db.runAsync(
           'INSERT INTO products (name, brand, unit_size, price, category) VALUES (?, ?, ?, ?, ?)',
-          [item.name, item.brand, item.unit_size, item.price, item.category]
+          [item.name, item.brand, item.unit_size, item.price, item.category],
         );
       }
-    });
-  }
+    }
+    await db.runAsync("INSERT OR IGNORE INTO preferences VALUES ('initialized','true')");
+  });
 }

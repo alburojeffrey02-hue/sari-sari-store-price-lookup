@@ -13,10 +13,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors as c } from '../theme';
+import { Palette } from '../theme';
 import { cashCents, pesos } from '../catalog';
 
 export default function Basket({ basket, onChange, onClose, onClear }) {
+  const c = React.useContext(Palette);
+  const styles = React.useMemo(() => makeStyles(c), [c]);
   const [cash, setCash] = useState('');
   const paid = cashCents(cash);
   const difference = paid === null ? null : paid - basket.total;
@@ -36,7 +38,10 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
           { paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 },
         ]}
       >
-        <StatusBar barStyle="dark-content" backgroundColor={c.paper} />
+        <StatusBar
+          barStyle={c.night ? 'light-content' : 'dark-content'}
+          backgroundColor={c.paper}
+        />
         <KeyboardAvoidingView
           style={styles.page}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -134,48 +139,49 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
   );
 }
 
-const styles = StyleSheet.create({
-  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 6 },
-  note: {
-    backgroundColor: c.mint,
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  noteText: { color: c.primary, fontWeight: '700' },
-  page: { flex: 1, backgroundColor: c.paper },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    backgroundColor: 'white',
-    flexWrap: 'wrap',
-  },
-  heading: { fontSize: 22, fontWeight: '800', color: c.ink },
-  action: { color: c.primary, fontSize: 16, fontWeight: '700', paddingVertical: 16 },
-  list: { padding: 16, gap: 12, paddingBottom: 48 },
-  card: { backgroundColor: 'white', padding: 16, borderRadius: 18, gap: 6 },
-  name: { color: c.ink, fontSize: 17, fontWeight: '700' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6, flexWrap: 'wrap' },
-  step: {
-    width: 44,
-    height: 44,
-    backgroundColor: c.mint,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  amount: { color: c.primary, marginLeft: 'auto', fontWeight: '700', fontSize: 18 },
-  label: { marginTop: 12, color: '#344256' },
-  input: {
-    backgroundColor: c.paper,
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 20,
-    color: c.ink,
-  },
-  result: { fontSize: 19, fontWeight: '700', color: '#08704B', marginTop: 6 },
-  warning: { color: '#AD351C' },
-});
+const makeStyles = (c) =>
+  StyleSheet.create({
+    quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 6 },
+    note: {
+      backgroundColor: c.mint,
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      borderRadius: 12,
+    },
+    noteText: { color: c.primary, fontWeight: '700' },
+    page: { flex: 1, backgroundColor: c.paper },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 18,
+      backgroundColor: c.surface,
+      flexWrap: 'wrap',
+    },
+    heading: { fontSize: 22, fontWeight: '800', color: c.ink },
+    action: { color: c.primary, fontSize: 16, fontWeight: '700', paddingVertical: 16 },
+    list: { padding: 16, gap: 12, paddingBottom: 48 },
+    card: { backgroundColor: c.surface, padding: 16, borderRadius: 18, gap: 6 },
+    name: { color: c.ink, fontSize: 17, fontWeight: '700' },
+    line: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6, flexWrap: 'wrap' },
+    step: {
+      width: 44,
+      height: 44,
+      backgroundColor: c.mint,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    amount: { color: c.primary, marginLeft: 'auto', fontWeight: '700', fontSize: 18 },
+    label: { marginTop: 12, color: c.ink },
+    input: {
+      backgroundColor: c.paper,
+      borderRadius: 12,
+      padding: 14,
+      fontSize: 20,
+      color: c.ink,
+    },
+    result: { fontSize: 19, fontWeight: '700', color: c.primary, marginTop: 6 },
+    warning: { color: c.warning },
+  });

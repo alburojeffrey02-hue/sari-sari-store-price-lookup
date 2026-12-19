@@ -12,7 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors as c } from '../theme';
+import { Palette } from '../theme';
 import { CATEGORIES } from '../data/database';
 
 export default function ProductFormModal({
@@ -22,6 +22,8 @@ export default function ProductFormModal({
   onSave,
   onDelete,
 }) {
+  const c = React.useContext(Palette);
+  const styles = React.useMemo(() => makeStyles(c), [c]);
   const isEditing = Boolean(product);
 
   const [name, setName] = useState('');
@@ -153,7 +155,7 @@ export default function ProductFormModal({
                   <Text style={styles.dropdownText} numberOfLines={1}>
                     {category}
                   </Text>
-                  <Feather name="chevron-down" size={18} color="#555" />
+                  <Feather name="chevron-down" size={18} color={c.muted} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -213,166 +215,167 @@ export default function ProductFormModal({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'center',
-    padding: 16,
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    overflow: 'hidden',
-    maxHeight: '88%',
-  },
-  header: {
-    backgroundColor: c.dark,
-    paddingHorizontal: 22,
-    paddingVertical: 20,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: 'white',
-  },
-  formBody: {
-    padding: 22,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#222',
-    marginBottom: 8,
-    letterSpacing: 0.4,
-  },
-  input: {
-    backgroundColor: c.paper,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    fontSize: 15,
-    color: '#111',
-    marginBottom: 18,
-  },
-  row: {
-    flexWrap: 'wrap',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  halfCol: { minWidth: 126, flex: 1 },
-  priceInputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: c.paper,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    marginBottom: 18,
-  },
-  pesoSign: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#555',
-    marginRight: 6,
-  },
-  priceInput: {
-    flex: 1,
-    paddingVertical: 13,
-    fontSize: 15,
-    color: '#111',
-  },
-  dropdownBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: c.paper,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    marginBottom: 18,
-  },
-  dropdownText: {
-    fontSize: 15,
-    color: '#333',
-    flex: 1,
-  },
-  categoryList: {
-    backgroundColor: '#F8F9FA',
-    borderRadius: 12,
-    padding: 6,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E1E4E8',
-  },
-  categoryOption: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  categoryOptionSelected: {
-    backgroundColor: c.primary,
-  },
-  categoryOptionText: {
-    fontSize: 14,
-    color: '#333',
-    fontWeight: '500',
-  },
-  categoryOptionTextSelected: {
-    color: '#FFF',
-    fontWeight: '700',
-  },
-  footer: {
-    flexWrap: 'wrap',
-    gap: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: c.paper,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  rightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  deleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#A22F27',
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderRadius: 10,
-    gap: 6,
-  },
-  deleteText: {
-    color: '#FFF',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  cancelBtn: {
-    backgroundColor: '#F8F9FA',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 10,
-  },
-  cancelText: {
-    color: '#222',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  saveBtn: {
-    backgroundColor: c.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 10,
-  },
-  saveText: {
-    color: '#FFF',
-    fontWeight: '700',
-    fontSize: 15,
-  },
-});
+const makeStyles = (c) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      justifyContent: 'center',
+      padding: 16,
+    },
+    sheet: {
+      width: '100%',
+      maxWidth: 520,
+      alignSelf: 'center',
+      backgroundColor: c.surface,
+      borderRadius: 24,
+      overflow: 'hidden',
+      maxHeight: '88%',
+    },
+    header: {
+      backgroundColor: c.dark,
+      paddingHorizontal: 22,
+      paddingVertical: 20,
+    },
+    title: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: 'white',
+    },
+    formBody: {
+      padding: 22,
+    },
+    label: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: c.ink,
+      marginBottom: 8,
+      letterSpacing: 0.4,
+    },
+    input: {
+      backgroundColor: c.paper,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      fontSize: 15,
+      color: c.ink,
+      marginBottom: 18,
+    },
+    row: {
+      flexWrap: 'wrap',
+      flexDirection: 'row',
+      gap: 12,
+    },
+    halfCol: { minWidth: 126, flex: 1 },
+    priceInputWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: c.paper,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      marginBottom: 18,
+    },
+    pesoSign: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: c.ink,
+      marginRight: 6,
+    },
+    priceInput: {
+      flex: 1,
+      paddingVertical: 13,
+      fontSize: 15,
+      color: c.ink,
+    },
+    dropdownBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: c.paper,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      marginBottom: 18,
+    },
+    dropdownText: {
+      fontSize: 15,
+      color: c.ink,
+      flex: 1,
+    },
+    categoryList: {
+      backgroundColor: c.surface,
+      borderRadius: 12,
+      padding: 6,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    categoryOption: {
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: 8,
+    },
+    categoryOptionSelected: {
+      backgroundColor: c.fill,
+    },
+    categoryOptionText: {
+      fontSize: 14,
+      color: c.ink,
+      fontWeight: '500',
+    },
+    categoryOptionTextSelected: {
+      color: '#FFF',
+      fontWeight: '700',
+    },
+    footer: {
+      flexWrap: 'wrap',
+      gap: 8,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      backgroundColor: c.paper,
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+    },
+    rightActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    deleteBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#A22F27',
+      paddingHorizontal: 14,
+      paddingVertical: 14,
+      borderRadius: 10,
+      gap: 6,
+    },
+    deleteText: {
+      color: '#FFF',
+      fontWeight: '700',
+      fontSize: 14,
+    },
+    cancelBtn: {
+      backgroundColor: c.surface,
+      paddingHorizontal: 18,
+      paddingVertical: 14,
+      borderRadius: 10,
+    },
+    cancelText: {
+      color: c.ink,
+      fontWeight: '600',
+      fontSize: 14,
+    },
+    saveBtn: {
+      backgroundColor: c.fill,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderRadius: 10,
+    },
+    saveText: {
+      color: '#FFF',
+      fontWeight: '700',
+      fontSize: 15,
+    },
+  });
