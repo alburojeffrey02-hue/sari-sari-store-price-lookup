@@ -1,30 +1,100 @@
-# Juditha’s Sari-Sari Store — Price Lookup & Catalog App
+# Juditha’s Sari-Sari Store
 
-An offline-first mobile product catalog and price checker built with **React Native**, **Expo**, and **SQLite** (`expo-sqlite`). Designed for fast, reliable price lookups and inventory management in a sari-sari store without needing an internet connection.
+An offline price checker and basket calculator for Philippine sari-sari stores. Look up products by name or barcode, manage tingi and bundle prices, and calculate change in pesos. The app stores your catalog on the device using SQLite.
 
-## Features
+**Every fresh installation starts with an empty catalog.** No reset or sample data cleanup is needed.
 
-- **100% Offline Storage:** Uses an on-device SQLite database that works with zero internet connectivity.
-- **Empty catalog on first launch.** Tap **Add first product** to start your own catalog. The eight categories are ready to use. No reset is needed. Updates preserve products already saved on your device.
-- **Instant Search:** Real-time filtering by product name, brand, or category.
-- **Full CRUD Management:**
-  - **Add Product:** Quickly add new store items with product name, brand, unit/size (including multi-piece bundle pricing like `3 pieces` for `₱5.00`), price in Philippine Pesos (`₱`), and category.
-  - **Edit Product:** Update prices or item details from any product card.
-  - **Delete Product:** Remove discontinued items with confirmation protection.
+## Start your catalog
 
-## Tech Stack
+1. Tap **Add first product**. Enter the product name, selling unit, and price. Choose a category and add a brand if you know it.
+2. To link a barcode, tap **Scan barcode** in the product form or type the code manually. Tap **Save**.
+3. Tap the star to pin a product to **Favorites**. Use **Add item** to keep building your catalog.
+4. Open **Settings** to change the store name or turn on dark mode.
 
-- **Framework:** React Native / Expo
-- **Database:** `expo-sqlite` (Local SQLite with WAL mode)
-- **Language:** JavaScript
+The eight categories are Food, Snacks, Beverages, Canned Goods, Condiments & Cooking, Personal Care, Household, and Liquor.
 
-## Project Structure
+## Find and update prices
 
-```text
-├── App.js                         Main catalog screen, search bar, and SQLiteProvider setup
-├── components/
-│   ├── ProductCard.js             2-column grid product card component
-│   └── ProductFormModal.js        Reusable Add / Edit / Delete product modal
-└── data/
-    ├── database.js                Creates the database without adding products
-    └── initialProducts.json       Empty list, unused at startup
+| Task | How to do it |
+| --- | --- |
+| Search | Combine words from the name, brand, category, and size. Try `kape`, `gatas 33g`, or `3 pcs`. Search also recognizes barcodes and ignores accents. |
+| Browse | Switch between **Grid** and **List**. Filter by category, **Favorites**, or **Recent**. |
+| Revisit a product | Tap its price to remember it. **Recent** keeps the last 10 distinct lookups on this device. |
+| See full details | In grid view, tap the product name to see the full name, selling unit, and available deals. |
+| Change a price | Long-press the price to edit the base price. Existing bundle prices stay the same. |
+| Review changes | Tap the pencil, then **Price history** to see dated changes to prices, selling units, and bundles. |
+
+The app checks for duplicate barcodes and matching combinations of product name, brand, and size. Choose **Open existing** to review a match.
+
+## Scan products
+
+Tap the camera beside the search bar. Allow camera access or enter a code manually. The scanner uses your local catalog, so each barcode needs to be linked once.
+
+- **Lookup** finds one product. An unknown code opens a new product form with the barcode filled in. If the product already exists, cancel and scan the code from its edit form instead.
+- **Basket** keeps scanning and adds one selling unit per recognized code. Sound and vibration confirm each addition. Repeated camera readings are suppressed. Tap **Add one more** for identical items. Unknown codes are skipped.
+
+The scanner supports EAN-8, EAN-13, UPC-A, UPC-E, Code 39, Code 128, and ITF-14. A flashlight control is available on supported devices.
+
+## Set up tingi and bundle prices
+
+Use the smallest unit you sell as the base unit. For candy sold at ₱2 each or three for ₱5, set **Unit / size** to `1 piece`, set **Price** to `2`, then tap **+ Add bundle** and enter quantity `3` and total price `5`.
+
+| Pieces requested | Lowest-cost combination | Basket total |
+| ---: | --- | ---: |
+| 1 | 1 single | ₱2.00 |
+| 3 | 1 bundle | ₱5.00 |
+| 4 | 1 bundle + 1 single | ₱7.00 |
+| 6 | 2 bundles | ₱10.00 |
+
+The basket automatically finds the lowest total for the exact quantity, including mixed bundles and singles. If you only sell packs, set the base unit to one pack. Bundle quantities then count packs.
+
+Tap **View basket** to adjust quantities, review savings, and enter cash received. Use a peso shortcut or **Exact** to calculate change or the amount still due.
+
+**The basket is temporary.** Closing the basket keeps its items and resets the cash field. Restarting the app clears the basket. The app does not record sales or deduct inventory.
+
+## Back up and recover data
+
+Catalogs stay on each device. To move from Expo Go to a standalone APK, or to another phone, save a backup first and restore it in the new installation.
+
+| Settings option | What it does |
+| --- | --- |
+| **Save backup** | Exports a nonempty catalog to a verified JSON file. Save it outside the app and keep a copy off the phone. Settings shows the last backup date and recommends a backup after 10 changes. |
+| **Restore from file** | Validates the file and shows a preview before confirmation. Restoring **replaces** the active catalog and settings and clears the basket and recent lookups. Back up current data first. |
+| **Recently deleted** | Recover individual products for 30 days, including their prices, favorites, barcodes, and history. **Delete forever** removes the recovery copy immediately. |
+| **Reset products** | Moves all products to Recently deleted and clears the basket and recent lookups. Store settings and existing backup files remain unchanged. |
+
+Backups include products, favorites, barcodes, bundle prices, price history, and store settings. They exclude the basket, recent lookups, and deleted products. The file limit is 10 MB. The app accepts earlier v1 backups as well as v2.
+
+## Run locally
+
+Built with JavaScript, React Native, Expo SDK 58, and Expo SQLite. Use Node.js 24 and npm to reproduce the tested setup.
+
+```sh
+git clone https://github.com/alburojeffrey02-hue/sari-sari-store-price-lookup.git
+cd sari-sari-store-price-lookup
+npm ci
+npx expo start
+```
+
+Open the project in a compatible version of Expo Go. Use a physical phone to test camera scanning, flashlight, sound, and vibration.
+
+### Run tests
+
+```sh
+node --test *.test.mjs
+```
+
+The tests cover search, basket calculations, bundle pricing, duplicate detection, price history, backups, recovery, and empty-catalog initialization.
+
+### Build a standalone Android APK
+
+The `preview` profile in [eas.json](./eas.json) uses internal distribution. From the project directory, sign in to an Expo account and start the cloud build.
+
+```sh
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview
+```
+
+Follow the prompts to link the Expo project and configure Android signing. For updates to an existing installation, keep the same Android package and signing key. Download the APK from the completed build page and install it on the phone. Once installed, the app runs without Expo Go or a development server.
+
+[Expo guide to building and installing APKs](https://docs.expo.dev/build-reference/apk/)
