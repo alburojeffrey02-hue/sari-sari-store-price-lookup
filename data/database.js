@@ -14,6 +14,7 @@ export const CATEGORIES = [
 export async function initializeDatabase(db) {
   await db.execAsync(`
     PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY AUTOINCREMENT, receipt TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY,value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS products (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,6 +32,8 @@ export async function initializeDatabase(db) {
   }
 
   for (const [key, type] of [
+    ['stock', 'INTEGER'],
+    ['low_at', 'INTEGER NOT NULL DEFAULT 5'],
     ['barcode', 'TEXT'],
     ['tiers', "TEXT NOT NULL DEFAULT '[]'"],
     ['history', "TEXT NOT NULL DEFAULT '[]'"],

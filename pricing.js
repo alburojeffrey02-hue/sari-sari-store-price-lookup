@@ -86,15 +86,21 @@ export async function saveProduct(db, p) {
   const fields = [p.name, p.brand, p.unit_size, p.price, p.category, p.barcode || null, p.tiers];
   if (!p.id)
     return db.runAsync(
-      'INSERT INTO products(name,brand,unit_size,price,category,barcode,tiers) VALUES(?,?,?,?,?,?,?)',
-      fields,
+      'INSERT INTO products(name,brand,unit_size,price,category,barcode,tiers,stock,low_at) VALUES(?,?,?,?,?,?,?,?,?)',
+      [...fields, p.stock ?? null, p.low_at ?? 5],
     );
   await db.withExclusiveTransactionAsync(async (tx) => {
     const old = await tx.getFirstAsync('SELECT * FROM products WHERE id=?', [p.id]);
     if (!old) throw new Error('Missing product');
     await tx.runAsync(
-      'UPDATE products SET name=?,brand=?,unit_size=?,price=?,category=?,barcode=?,tiers=?,history=? WHERE id=?',
-      [...fields, nextHistory(old, p), p.id],
+      'UPDATE products SET name=?,brand=?,unit_size=?,price=?,category=?,barcode=?,tiers=?,history=?,stock=?,low_at=? WHERE id=?',
+      [
+        ...fields,
+        nextHistory(old, p),
+        'stock' in p ? p.stock : old.stock,
+        p.low_at ?? old.low_at,
+        p.id,
+      ],
     );
   });
 }

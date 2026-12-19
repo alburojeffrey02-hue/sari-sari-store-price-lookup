@@ -1,6 +1,7 @@
+import { validSale, validStock } from './sales.js';
 import { codeKey, validDetails } from '../pricing.js';
 export const defaults = { name: 'My Store', dark: false };
-const format = 'judithas-store-v2';
+const format = 'sariscan-v3';
 export const maxBytes = 10 * 1024 * 1024;
 
 function validName(value) {
@@ -9,14 +10,16 @@ function validName(value) {
 function validate(data) {
   const { settings, products, createdAt } = data;
   if (
-    ![format, 'judithas-store-v1'].includes(data.format) ||
+    ![format, 'judithas-store-v2', 'judithas-store-v1'].includes(data.format) ||
     !validName(createdAt) ||
     !Number.isFinite(Date.parse(createdAt)) ||
     !validName(settings?.name) ||
     settings.name.length > 48 ||
     typeof settings.dark !== 'boolean' ||
     !Array.isArray(products) ||
-    !products.length
+    (settings.inventory !== undefined && typeof settings.inventory !== 'boolean') ||
+    (data.format === format && (!Array.isArray(data.sales) || !data.sales.every(validSale))) ||
+    (!products.length && !(data.format === format && data.sales.length))
   )
     throw new Error('Invalid or empty store backup');
   const codes = new Set();
@@ -26,6 +29,8 @@ function validate(data) {
       !Number.isSafeInteger(p?.id) ||
       p.id <= 0 ||
       seen.has(p.id) ||
+      (p.stock != null && !validStock(p.stock)) ||
+      (p.low_at != null && !validStock(p.low_at)) ||
       !validName(p.name) ||
       !validName(p.category) ||
       ![p.brand, p.unit_size].every((x) => x === null || typeof x === 'string') ||
@@ -40,12 +45,22 @@ function validate(data) {
     if (p.barcode) codes.add(codeKey(p.barcode));
     seen.add(p.id);
   }
-  return { format, createdAt, products, settings: { name: settings.name, dark: settings.dark } };
+  return {
+    format: data.format,
+    createdAt,
+    products,
+    sales: data.format === format ? data.sales : null,
+    settings: {
+      name: settings.name,
+      dark: settings.dark,
+      ...(settings.inventory === undefined ? {} : { inventory: settings.inventory }),
+    },
+  };
 }
 
-export function encodeBackup(products, settings) {
+export function encodeBackup(products, settings, sales = []) {
   return JSON.stringify(
-    validate({ format, products, settings, createdAt: new Date().toISOString() }),
+    validate({ format, sales, products, settings, createdAt: new Date().toISOString() }),
   );
 }
 export function decodeBackup(text) {
@@ -64,12 +79,17 @@ export async function get(db, key, fallback) {
 }
 
 export async function restore(db, data) {
-  const { products, settings } = validate(data);
+  const { products, settings, sales } = validate(data);
   await db.withExclusiveTransactionAsync(async (tx) => {
+    if (sales) {
+      await tx.runAsync('DELETE FROM sales');
+      for (let i = sales.length - 1; i >= 0; i--)
+        await tx.runAsync('INSERT INTO sales(receipt) VALUES(?)', [JSON.stringify(sales[i])]);
+    }
     await tx.runAsync('DELETE FROM products');
     for (const p of products) {
       await tx.runAsync(
-        'INSERT INTO products (id,name,brand,unit_size,price,category,favorite,barcode,tiers,history) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO products (id,name,brand,unit_size,price,category,favorite,barcode,tiers,history,stock,low_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
         [
           p.id,
           p.name,
@@ -81,6 +101,8 @@ export async function restore(db, data) {
           p.barcode || null,
           p.tiers ?? '[]',
           p.history ?? '[]',
+          p.stock ?? null,
+          p.low_at ?? 5,
         ],
       );
     }

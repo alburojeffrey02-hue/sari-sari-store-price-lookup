@@ -29,6 +29,7 @@ function describe(snapshot) {
 export default function ProductFormModal({
   visible,
   lookup,
+  tracking,
   scanToBasket,
   basket,
   product, // null when adding, object when editing
@@ -77,11 +78,15 @@ export default function ProductFormModal({
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [unitSize, setUnitSize] = useState('');
+  const [stock, setStock] = useState('');
+  const [threshold, setThreshold] = useState('5');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('Food');
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
 
   useEffect(() => {
+    setStock(String(product?.stock ?? ''));
+    setThreshold(String(product?.low_at ?? 5));
     setScan(false);
     setShowHistory(false);
     setBarcode(product?.barcode || '');
@@ -125,7 +130,12 @@ export default function ProductFormModal({
       return;
     }
 
+    if (tracking && ((stock && !/^\d{1,9}$/.test(stock)) || !/^\d{1,9}$/.test(threshold)))
+      return Alert.alert('Check inventory', 'Use whole numbers from 0 to 999,999,999.');
     onSave({
+      ...(tracking
+        ? { stock: stock === '' ? null : Number(stock), low_at: Number(threshold) }
+        : {}),
       id: product?.id,
       name: name.trim(),
       brand: brand.trim() || 'Generic',
@@ -288,6 +298,32 @@ export default function ProductFormModal({
                 placeholderTextColor={c.muted}
               />
               {action('Scan barcode', () => setScan(true))}
+              {tracking && (
+                <>
+                  <Text style={styles.label}>STOCK ON HAND</Text>
+                  <TextInput
+                    style={styles.input}
+                    accessibilityLabel="Stock on hand"
+                    keyboardType="number-pad"
+                    value={stock}
+                    onChangeText={setStock}
+                    placeholder="Leave blank to skip tracking"
+                    placeholderTextColor={c.muted}
+                  />
+                  <Text style={styles.label}>ALERT AT OR BELOW</Text>
+                  <TextInput
+                    style={styles.input}
+                    accessibilityLabel="Low stock threshold"
+                    keyboardType="number-pad"
+                    value={threshold}
+                    onChangeText={setThreshold}
+                  />
+                  <Text style={{ color: c.muted, marginBottom: 12 }}>
+                    Count selling units. Enter the new total after restocking. A blank stock count
+                    turns off tracking for this item.
+                  </Text>
+                </>
+              )}
               <Text style={styles.label}>BUNDLE PRICES</Text>
               <Text style={{ color: c.muted, marginBottom: 12 }}>
                 Each quantity counts the unit above. For ₱2 per piece or 3 for ₱5, set the unit to 1

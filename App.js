@@ -23,6 +23,8 @@ import Settings from './components/Settings';
 import StoreStartup from './components/StoreStartup';
 import { get } from './data/backup';
 import { Palette, colors, night } from './theme';
+import { checkout, low } from './data/sales';
+import SalesHistory from './components/SalesHistory';
 import Basket from './components/Basket';
 import { adjust, filterProducts, summarize, pesos } from './catalog';
 import { initializeDatabase, CATEGORIES } from './data/database';
@@ -72,15 +74,20 @@ function StoreCatalogScreen({ initialSettings }) {
   }
   const [filter, setFilter] = useState('All');
   const [counts, setCounts] = useState({});
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [basketOpen, setBasketOpen] = useState(false);
+  const tracking = !!settings.inventory;
+  const lowItems = tracking ? products.filter(low) : [];
   const visibleProducts =
-    filter === 'Recent'
-      ? filterProducts(
-          recent.map((id) => products.find((p) => p.id === id)).filter(Boolean),
-          'All',
-          searchQuery,
-        )
-      : filterProducts(products, filter, searchQuery);
+    filter === 'Low stock'
+      ? filterProducts(lowItems, 'All', searchQuery)
+      : filter === 'Recent'
+        ? filterProducts(
+            recent.map((id) => products.find((p) => p.id === id)).filter(Boolean),
+            'All',
+            searchQuery,
+          )
+        : filterProducts(products, filter, searchQuery);
   const onlyMatch =
     searchQuery.trim() && filter !== 'Recent' && visibleProducts.length === 1
       ? visibleProducts[0].id
@@ -135,6 +142,7 @@ function StoreCatalogScreen({ initialSettings }) {
   const renderProduct = useCallback(
     ({ item }) => (
       <ProductCard
+        tracking={tracking}
         list={list}
         width={columns === 1 ? '100%' : Math.floor((gridWidth - 12 * (columns - 1)) / columns)}
         fontScale={fontScale}
@@ -148,6 +156,7 @@ function StoreCatalogScreen({ initialSettings }) {
       />
     ),
     [
+      tracking,
       track,
       handleOpenEdit,
       toggleFavorite,
@@ -294,19 +303,37 @@ function StoreCatalogScreen({ initialSettings }) {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.filters}
           >
-            {['All', 'Favorites', 'Recent', ...CATEGORIES].map((label) => (
-              <TouchableOpacity
-                key={label}
-                accessibilityRole="button"
-                accessibilityState={{ selected: filter === label }}
-                style={[styles.chip, filter === label && styles.selected]}
-                onPress={() => setFilter(label)}
-              >
-                <Text style={filter === label ? styles.addBtnText : styles.chipText}>
-                  {label === 'Favorites' ? '★ Favorites' : label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.chip}
+              onPress={() => setHistoryOpen(true)}
+            >
+              <Text style={styles.chipText}>Sales history</Text>
+            </TouchableOpacity>
+            {['All', ...(tracking ? ['Low stock'] : []), 'Favorites', 'Recent', ...CATEGORIES].map(
+              (label) => (
+                <TouchableOpacity
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: filter === label }}
+                  style={[
+                    styles.chip,
+                    label === 'Low stock' &&
+                      lowItems.length > 0 && { borderColor: c.warning, borderWidth: 1 },
+                    filter === label && styles.selected,
+                  ]}
+                  onPress={() => setFilter(label)}
+                >
+                  <Text style={filter === label ? styles.addBtnText : styles.chipText}>
+                    {label === 'Low stock'
+                      ? 'Low stock (' + lowItems.length + ')'
+                      : label === 'Favorites'
+                        ? '★ Favorites'
+                        : label}
+                  </Text>
+                </TouchableOpacity>
+              ),
+            )}
           </ScrollView>
         </View>
 
@@ -346,11 +373,13 @@ function StoreCatalogScreen({ initialSettings }) {
                 <Text style={styles.emptyText}>
                   {!products.length
                     ? 'Your catalog is empty. Add your first product to get started.'
-                    : filter === 'Recent' && !searchQuery.trim()
-                      ? 'Tap a price or scan a product to see your last 10 lookups here.'
-                      : filter === 'Favorites' && !searchQuery.trim()
-                        ? 'Tap a star on a product to save it here.'
-                        : 'No matches. Try another category or search.'}
+                    : filter === 'Low stock' && !lowItems.length
+                      ? 'No tracked products are low. Edit a product to set its stock.'
+                      : filter === 'Recent' && !searchQuery.trim()
+                        ? 'Tap a price or scan a product to see your last 10 lookups here.'
+                        : filter === 'Favorites' && !searchQuery.trim()
+                          ? 'Tap a star on a product to save it here.'
+                          : 'No matches. Try another category or search.'}
                 </Text>
                 <TouchableOpacity
                   style={styles.addBtn}
@@ -376,8 +405,27 @@ function StoreCatalogScreen({ initialSettings }) {
             <Text style={styles.addBtnText}>{pesos(basket.total)}</Text>
           </TouchableOpacity>
         )}
+        {historyOpen && <SalesHistory onClose={() => setHistoryOpen(false)} />}
         {basketOpen && (
           <Basket
+            tracking={tracking}
+            onCheckout={async (paid) => {
+              const alerts = await checkout(db, basket, paid, tracking);
+              setBasketOpen(false);
+              setCounts({});
+              if (tracking)
+                setProducts((prev) =>
+                  prev.map((p) =>
+                    p.stock != null && counts[p.id] ? { ...p, stock: p.stock - counts[p.id] } : p,
+                  ),
+                );
+              Alert.alert(
+                'Sale recorded',
+                'Change ' +
+                  pesos(paid - basket.total) +
+                  (alerts.length ? '\n\nLow stock\n' + alerts.join('\n') : ''),
+              );
+            }}
             basket={basket}
             onChange={changeQuantity}
             onClose={() => setBasketOpen(false)}
@@ -402,6 +450,7 @@ function StoreCatalogScreen({ initialSettings }) {
           />
         )}
         <ProductFormModal
+          tracking={tracking}
           scanToBasket={scanToBasket}
           basket={basket}
           visible={modalVisible || scanning}
@@ -421,7 +470,10 @@ function StoreCatalogScreen({ initialSettings }) {
             settings={settings}
             lastBackup={lastBackup}
             onBackup={setLastBackup}
-            onSave={setSettings}
+            onSave={(next) => {
+              setSettings(next);
+              if (!next.inventory && filter === 'Low stock') setFilter('All');
+            }}
             onClose={() => setOpen(false)}
             onRestore={(data) => {
               setRecent([]);

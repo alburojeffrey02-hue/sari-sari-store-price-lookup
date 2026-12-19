@@ -2,6 +2,7 @@ import { useConfirmation } from './Confirmation';
 import { cents } from '../pricing';
 import React, { useState } from 'react';
 import {
+  Alert,
   StatusBar,
   KeyboardAvoidingView,
   Modal,
@@ -17,7 +18,7 @@ import {
 import { Palette } from '../theme';
 import { cashCents, pesos } from '../catalog';
 
-export default function Basket({ basket, onChange, onClose, onClear }) {
+export default function Basket({ tracking, onCheckout, basket, onChange, onClose, onClear }) {
   const { ask, overlay, dismiss } = useConfirmation();
   const c = React.useContext(Palette);
   const styles = React.useMemo(() => makeStyles(c), [c]);
@@ -25,6 +26,38 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
   const paid = cashCents(cash);
   const difference = paid === null ? null : paid - basket.total;
 
+  const lock = React.useRef(false);
+  const [busy, setBusy] = useState(false);
+  const short = tracking && basket.lines.find((l) => l.stock != null && l.quantity > l.stock);
+  const blocked = busy || !!short || difference === null || difference < 0 || !basket.count;
+  function confirmSale() {
+    if (blocked || lock.current) return;
+    ask(
+      'Complete sale?',
+      pesos(basket.total) +
+        ' · Change ' +
+        pesos(difference) +
+        (tracking ? '\nTracked stock will be deducted.' : ''),
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Complete sale',
+          onPress: async () => {
+            if (lock.current) return;
+            lock.current = true;
+            setBusy(true);
+            try {
+              await onCheckout(paid);
+            } catch (error) {
+              lock.current = false;
+              setBusy(false);
+              Alert.alert('Sale was not saved', error.message);
+            }
+          },
+        },
+      ],
+    );
+  }
   function clear() {
     ask('Clear basket?', 'Remove all items and reset cash received?', [
       { text: 'Cancel', style: 'cancel' },
@@ -33,7 +66,13 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
   }
 
   return (
-    <Modal visible onRequestClose={overlay ? dismiss : onClose} animationType="slide">
+    <Modal
+      visible
+      onRequestClose={() => {
+        if (!lock.current) (overlay ? dismiss : onClose)();
+      }}
+      animationType="slide"
+    >
       <SafeAreaView
         style={[
           styles.page,
@@ -45,6 +84,7 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
           backgroundColor={c.paper}
         />
         <KeyboardAvoidingView
+          pointerEvents={busy ? 'none' : 'auto'}
           style={styles.page}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
@@ -61,6 +101,11 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
                 <Text style={{ color: c.muted }}>
                   {line.unit_size || '1 pc'} · ₱{Number(line.price).toFixed(2)} each
                 </Text>
+                {tracking && line.stock != null && (
+                  <Text style={{ color: line.stock < line.quantity ? c.warning : c.muted }}>
+                    {line.stock} in stock
+                  </Text>
+                )}
                 {line.subtotal < line.quantity * cents(line.price) && (
                   <Text style={{ color: c.primary, fontWeight: '700' }}>
                     Bundle savings {pesos(line.quantity * cents(line.price) - line.subtotal)}
@@ -134,6 +179,32 @@ export default function Basket({ basket, onChange, onClose, onClear }) {
                 </Text>
               )}
             </View>
+            {short && (
+              <Text accessibilityRole="alert" style={{ color: c.warning }}>
+                Only {short.stock} left for {short.name}. Reduce the quantity or update stock.
+              </Text>
+            )}
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={blocked}
+              onPress={confirmSale}
+              style={{
+                backgroundColor: blocked ? c.border : c.confirm,
+                padding: 16,
+                borderRadius: 12,
+              }}
+            >
+              <Text
+                style={{
+                  color: blocked ? c.muted : 'white',
+                  fontWeight: '800',
+                  fontSize: 17,
+                  textAlign: 'center',
+                }}
+              >
+                {busy ? 'Saving…' : 'Complete sale'}
+              </Text>
+            </TouchableOpacity>
             <TouchableOpacity onPress={clear}>
               <Text style={[styles.action, styles.warning, { textAlign: 'center' }]}>
                 Clear basket

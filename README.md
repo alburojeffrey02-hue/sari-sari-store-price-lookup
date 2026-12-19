@@ -2,7 +2,7 @@
 
 # SariScan
 
-An offline price checker and basket calculator for Philippine sari-sari stores. Look up products by name or barcode, manage tingi and bundle prices, and calculate change in pesos. The app stores your catalog on the device using SQLite.
+An offline price checker, basket calculator, and sales tracker for Philippine sari-sari stores. Look up products by name or barcode, manage tingi and bundle prices, and calculate change in pesos. The app stores your catalog on the device using SQLite.
 
 **Every fresh installation starts with an empty catalog.** No reset or sample data cleanup is needed.
 
@@ -58,7 +58,26 @@ The basket automatically finds the lowest total for the exact quantity, includin
 
 Tap **View basket** to adjust quantities, review savings, and enter cash received. Use a peso shortcut or **Exact** to calculate change or the amount still due.
 
-**The basket is temporary.** Closing the basket keeps its items and resets the cash field. Restarting the app clears the basket. The app does not record sales or deduct inventory.
+**The basket is temporary.** Closing the basket keeps its items and resets the cash field. Restarting the app clears the basket. Adding items, scanning, and clearing the basket do not change stock or create a sale.
+
+## Record a sale
+
+1. Open **View basket** and review the quantities and bundle savings.
+2. Enter the cash received or tap **Exact**. **Complete sale** becomes available when the payment covers the total and tracked stock is sufficient.
+3. Tap **Complete sale** and confirm. SariScan saves the receipt and any stock deductions in one transaction. If checkout fails, the basket stays open. A successful sale clears it and shows the change due.
+
+Tap **Sales history** above the catalog to see today's sales total in pesos and receipts ordered newest first. Tap a receipt for quantities, selling units, prices, bundle-adjusted totals, cash, and change. Receipts stay on this device even when you rename or delete products. Recording a sale works with inventory off.
+
+## Optional inventory and low-stock alerts
+
+Inventory starts **off**. Turn on **Settings → Inventory tracking** and tap **Save settings**. Existing products start with no count. Add or edit a product to enter whole numbers for these fields.
+
+- **Stock on hand** counts selling units. Leave it blank to keep a product untracked. Enter 0 to mark it out of stock. When restocking, enter the new total.
+- **Alert at or below** defaults to 5. Set it to 0 for an alert only when sold out.
+
+For example, if you have 8 pieces and sell a bundle of 3, the count falls to 5. With the default threshold, the product appears in **Low stock**. The catalog shows remaining quantities and the sale confirmation flags low or sold-out items. Alerts appear inside the app.
+
+Switching tracking off hides counts and pauses stock deductions. Counts are retained. Check them before resuming because sales made while tracking was off are never deducted retroactively.
 
 ## Back up and recover data
 
@@ -66,12 +85,12 @@ Catalogs stay on each device. To move from Expo Go to a standalone APK, or to an
 
 | Settings option | What it does |
 | --- | --- |
-| **Save backup** | Exports a nonempty catalog to a verified JSON file. Save it outside the app and keep a copy off the phone. Settings shows the last backup date and recommends a backup after 10 changes. |
-| **Restore from file** | Validates the file and shows a preview before confirmation. Restoring **replaces** the active catalog and settings and clears the basket and recent lookups. Back up current data first. |
+| **Save backup** | Exports your catalog and sales (at least one product or sale required) to a verified JSON file. Save it outside the app and keep a copy off the phone. Settings shows the last backup date and recommends a backup after 10 changes. |
+| **Restore from file** | Validates the file and shows a preview before confirmation. Restoring **replaces** the active catalog, stock, settings, and sales history for v3 backups and clears the basket and recent lookups. Back up current data first. |
 | **Recently deleted** | Recover individual products for 30 days, including their prices, favorites, barcodes, and history. **Delete forever** removes the recovery copy immediately. |
-| **Reset products** | Moves all products to Recently deleted and clears the basket and recent lookups. Store settings and existing backup files remain unchanged. |
+| **Reset products** | Moves all products to Recently deleted and clears the basket and recent lookups. Sales history, store settings, and existing backup files remain unchanged. |
 
-Backups include products, favorites, barcodes, bundle prices, price history, and store settings. They exclude the basket, recent lookups, and deleted products. The file limit is 10 MB. The app accepts earlier v1 backups as well as v2.
+Version 3 backups include stock counts, thresholds, receipts, products, favorites, barcodes, bundle prices, price history, and store settings. They exclude the basket, recent lookups, and deleted products. The file limit is 10 MB. Restoring an older v1 or v2 backup preserves current receipts but restores products without stock counts. Save a current backup before restoring.
 
 ## Run locally
 
@@ -92,7 +111,7 @@ Open the project in a compatible version of Expo Go. Use a physical phone to tes
 node --test *.test.mjs
 ```
 
-The tests cover first-launch setup, search, basket calculations, bundle pricing, duplicate detection, price history, backups, recovery, and empty-catalog initialization.
+The tests cover checkout rollback, stock alerts, sales backups, database upgrades, first-launch setup, search, basket calculations, bundle pricing, duplicate detection, price history, backups, recovery, and empty-catalog initialization.
 
 ### App icon and launch screen
 

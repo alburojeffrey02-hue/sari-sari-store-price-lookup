@@ -17,6 +17,7 @@ import { Directory, File } from 'expo-file-system';
 import { useSQLiteContext } from 'expo-sqlite';
 import { version } from '../package.json';
 import { resetCatalog, deleted, recover, retention, reminderThreshold } from '../data/activity';
+import { sales } from '../data/sales';
 import { get, decodeBackup, encodeBackup, maxBytes, put, restore } from '../data/backup';
 import { Palette } from '../theme';
 
@@ -34,6 +35,7 @@ export default function Settings({
   const { ask, overlay, dismiss } = useConfirmation();
   const c = React.useContext(Palette);
   const [name, setName] = useState(settings.name);
+  const [inventory, setInventory] = useState(!!settings.inventory);
   const [dark, setDark] = useState(settings.dark);
   const [busy, setBusy] = useState(false);
   const [trash, setTrash] = useState([]);
@@ -58,7 +60,7 @@ export default function Settings({
   function confirmReset() {
     ask(
       'Reset products?',
-      `Move all ${productCount} products to Recently deleted and clear the basket and recent lookups? You can recover products individually for 30 days. Store settings and saved backup files stay unchanged.`,
+      `Move all ${productCount} products to Recently deleted and clear the basket and recent lookups? You can recover products individually for 30 days. Sales history, store settings and saved backup files stay unchanged.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -92,7 +94,8 @@ export default function Settings({
       ],
     );
   }
-  const dirty = name.trim() !== settings.name || dark !== settings.dark;
+  const dirty =
+    inventory !== !!settings.inventory || name.trim() !== settings.name || dark !== settings.dark;
   const panel = { padding: 18, borderRadius: 18, backgroundColor: c.surface, gap: 14 };
   const label = { color: c.ink, fontSize: 16, fontWeight: '600' };
   const caption = { color: c.muted, lineHeight: 21 };
@@ -131,7 +134,7 @@ export default function Settings({
     }
   }
   async function save() {
-    const next = { name: name.trim(), dark };
+    const next = { name: name.trim(), inventory, dark };
     await db.withExclusiveTransactionAsync(async (tx) => {
       await put(tx, 'settings', next);
       await put(tx, 'changes', (await get(tx, 'changes', 0)) + 1);
@@ -141,8 +144,10 @@ export default function Settings({
   }
   async function backup() {
     const products = await db.getAllAsync('SELECT * FROM products ORDER BY name ASC');
-    if (!products.length) return Alert.alert('Add a product before backing up.');
-    const text = encodeBackup(products, settings);
+    const receipts = await sales(db);
+    if (!products.length && !receipts.length)
+      return Alert.alert('No products or sales to back up.');
+    const text = encodeBackup(products, settings, receipts);
     const date = JSON.parse(text).createdAt;
     const folder = await Directory.pickDirectoryAsync();
     const file = folder.createFile(
@@ -180,7 +185,10 @@ export default function Settings({
         data.products.length +
         ' products\n' +
         new Date(data.createdAt).toLocaleString() +
-        '\n\nThis replaces products, barcodes, price history, favorites and settings, and clears the basket. Back up your current catalog first.',
+        (data.sales
+          ? '\nReplaces sales history with ' + data.sales.length + ' sales.'
+          : '\nOlder backup. Keeps sales history and resets stock.') +
+        '\n\nThis replaces stock, products, barcodes, price history, favorites and settings, and clears the basket. Back up your current catalog first.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -237,7 +245,9 @@ export default function Settings({
         >
           <View style={panel}>
             <Text style={label}>Store name</Text>
-            <Text style={caption}>This name appears at the top of the home screen inside the app.</Text>
+            <Text style={caption}>
+              This name appears at the top of the home screen inside the app.
+            </Text>
             <TextInput
               accessibilityLabel="Store name"
               editable={!busy}
@@ -262,6 +272,26 @@ export default function Settings({
                 onValueChange={setDark}
               />
             </View>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Text style={label}>Inventory tracking</Text>
+              <Switch
+                accessibilityLabel="Inventory tracking"
+                value={inventory}
+                disabled={busy}
+                onValueChange={setInventory}
+                trackColor={{ true: c.fill, false: c.border }}
+              />
+            </View>
+            <Text style={caption}>
+              Set stock and low-stock alerts when editing a product. Turning this off keeps counts
+              and pauses deductions. Sales history stays available.
+            </Text>
             {button('Save settings', () => run(save), true, !dirty || !name.trim())}
           </View>
           <View style={panel}>
@@ -272,8 +302,8 @@ export default function Settings({
               </Text>
             )}
             <Text style={caption}>
-              Save products, barcodes, prices, history, favorites and settings as a JSON file.
-              Choose a folder outside the app. The basket is temporary.
+              Save stock, sales, products, barcodes, prices, history, favorites and settings as a
+              JSON file. Choose a folder outside the app. The basket is temporary.
             </Text>
             <Text style={caption}>
               Last backup on this device ·{' '}

@@ -19,8 +19,8 @@ async function fixture(t) {
   const sql = new DatabaseSync(':memory:');
   t.after(() => sql.close());
   sql.exec(`CREATE TABLE preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL);
- CREATE TABLE products(id INTEGER PRIMARY KEY AUTOINCREMENT,name,brand,unit_size,price,category,favorite,barcode UNIQUE,tiers,history);
- INSERT INTO products VALUES(1,'Tea','Test','1 pc',4,'Food',1,'0123456789012','[{"qty":3,"amount":900}]','[]');`);
+ CREATE TABLE products(id INTEGER PRIMARY KEY AUTOINCREMENT,name,brand,unit_size,price,category,favorite,barcode UNIQUE,tiers,history,stock,low_at);
+ INSERT INTO products VALUES(1,'Tea','Test','1 pc',4,'Food',1,'0123456789012','[{"qty":3,"amount":900}]','[]',null,5);`);
   const db = {
     execAsync: (q) => sql.exec(q),
     runAsync: (q, a = []) => sql.prepare(q).run(...a),
@@ -129,4 +129,86 @@ test('failed reset leaves original catalog intact', async (t) => {
   await assert.rejects(resetCatalog(db), /stop/);
   assert.equal(db.getAllAsync('SELECT * FROM products').length, 1);
   assert.equal(db.getAllAsync('SELECT * FROM trash').length, 0);
+});
+
+import { checkout, sales, low, stockLabel } from './data/sales.js';
+import { summarize } from './catalog.js';
+import { restore, encodeBackup, decodeBackup } from './data/backup.js';
+const catalog = (db) => db.getAllAsync('SELECT * FROM products ORDER BY id');
+
+test('upgrade preserves old products and leaves stock opt-in', async (t) => {
+  const db = await fixture(t);
+  db.execAsync('ALTER TABLE products DROP COLUMN stock; ALTER TABLE products DROP COLUMN low_at;');
+  await initializeDatabase(db);
+  await initializeDatabase(db);
+  const [p] = catalog(db);
+  assert.equal(p.name, 'Tea');
+  assert.equal(p.stock, null);
+  assert.equal(p.low_at, 5);
+  assert.equal(low(p), false);
+  await checkout(db, summarize([p], { 1: 1 }), 400, true);
+  assert.equal(catalog(db)[0].stock, null);
+});
+
+test('bundles deduct units, low alerts include zero and sale snapshots survive edits and deletion', async (t) => {
+  const db = await fixture(t);
+  await initializeDatabase(db);
+  await saveProduct(db, { ...catalog(db)[0], stock: 4, low_at: 1 });
+  const basket = summarize(catalog(db), { 1: 3 });
+  assert.equal(basket.total, 900);
+  assert.deepEqual(await checkout(db, basket, 1000, true), ['Tea · Low · 1 left']);
+  assert.equal(catalog(db)[0].stock, 1);
+  await checkout(db, summarize(catalog(db), { 1: 1 }), 400, true);
+  assert.equal(stockLabel(catalog(db)[0]), 'Out of stock');
+  await saveProduct(db, { ...catalog(db)[0], price: 8, name: 'Other' });
+  await remove(db, 1);
+  const receipts = await sales(db);
+  assert.equal(receipts.length, 2);
+  assert.equal(receipts[1].total, 900);
+  assert.equal(receipts[1].lines[0].name, 'Tea');
+  await recover(db, db.getFirstAsync('SELECT key FROM trash').key);
+  assert.equal(catalog(db)[0].stock, 0);
+});
+
+test('stock failures, payment failures and receipt write errors roll back checkout', async (t) => {
+  const db = await fixture(t);
+  await initializeDatabase(db);
+  db.runAsync('UPDATE products SET stock=6');
+  await saveProduct(db, { ...catalog(db)[0], id: null, barcode: null, stock: 0, name: 'Milk' });
+  const basket = summarize(catalog(db), { 1: 2, 2: 1 });
+  await assert.rejects(checkout(db, basket, 1200, true), /only 0/);
+  await assert.rejects(checkout(db, summarize(catalog(db), { 1: 1 }), 399, true));
+  db.execAsync(
+    "CREATE TRIGGER fail_sale BEFORE INSERT ON sales BEGIN SELECT RAISE(ABORT,'oops'); END;",
+  );
+  await assert.rejects(checkout(db, summarize(catalog(db), { 1: 1 }), 400, true));
+  assert.equal(catalog(db)[0].stock, 6);
+  assert.deepEqual(await sales(db), []);
+});
+
+test('paused stock, sales backup, legacy restore and corrupt history', async (t) => {
+  const db = await fixture(t);
+  await initializeDatabase(db);
+  db.runAsync('UPDATE products SET stock=2');
+  await checkout(db, summarize(catalog(db), { 1: 3 }), 1000, false);
+  assert.equal(catalog(db)[0].stock, 2);
+  const settings = { name: 'Test', dark: false, inventory: true };
+  const backup = decodeBackup(encodeBackup(catalog(db), settings, await sales(db)));
+  db.execAsync('DELETE FROM sales; DELETE FROM products');
+  await restore(db, backup);
+  assert.deepEqual(await sales(db), backup.sales);
+  assert.equal(catalog(db)[0].stock, 2);
+  assert.deepEqual(await get(db, 'settings'), settings);
+  await assert.rejects(restore(db, { ...backup, sales: [{ ...backup.sales[0], total: 1 }] }));
+  await assert.rejects(
+    restore(db, { ...backup, products: [{ ...backup.products[0], stock: -1 }] }),
+  );
+  const legacy = {
+    ...backup,
+    format: 'judithas-store-v2',
+    products: backup.products.map(({ stock, low_at, ...p }) => p),
+  };
+  await restore(db, legacy);
+  assert.equal(catalog(db)[0].stock, null);
+  assert.deepEqual(await sales(db), backup.sales);
 });

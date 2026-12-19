@@ -1,3 +1,4 @@
+import { low, stockLabel } from '../data/sales';
 import { cents, deals } from '../pricing';
 import { pesos } from '../catalog';
 import React from 'react';
@@ -6,6 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { Palette } from '../theme';
 
 function ProductCard({
+  tracking,
   item,
   onQuick,
   onLookup,
@@ -170,6 +172,15 @@ function ProductCard({
           )}
         </TouchableOpacity>
       </View>
+      {tracking && (
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ marginTop: 6, color: low(item) ? c.warning : c.muted, fontWeight: '700' }}
+        >
+          {stockLabel(item)}
+        </Text>
+      )}
       {details && (
         <Modal visible transparent onRequestClose={() => setDetails(false)} animationType="fade">
           <View

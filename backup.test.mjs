@@ -47,7 +47,7 @@ test('reject malformed backups before replacing data', () => {
 test('SQLite round trip and rollback after partial insert', async () => {
   const sql = new DatabaseSync(':memory:');
   sql.exec(
-    'CREATE TABLE preferences(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE products(id INTEGER PRIMARY KEY,name,brand,unit_size,price,category,favorite,barcode,tiers,history);',
+    'CREATE TABLE sales(id INTEGER PRIMARY KEY,receipt TEXT); CREATE TABLE preferences(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE products(id INTEGER PRIMARY KEY,name,brand,unit_size,price,category,favorite,barcode,tiers,history,stock,low_at);',
   );
   const db = {
     getFirstAsync: (q, args) => sql.prepare(q).get(...args),

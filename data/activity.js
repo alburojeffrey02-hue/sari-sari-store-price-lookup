@@ -65,7 +65,7 @@ export async function recover(db, key, now = Date.now()) {
     if (duplicate)
       throw new Error('Resolve the matching product or barcode first: ' + duplicate.name);
     await tx.runAsync(
-      'INSERT INTO products(name,brand,unit_size,price,category,favorite,barcode,tiers,history) VALUES(?,?,?,?,?,?,?,?,?)',
+      'INSERT INTO products(name,brand,unit_size,price,category,favorite,barcode,tiers,history,stock,low_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
       [
         p.name,
         p.brand,
@@ -76,6 +76,8 @@ export async function recover(db, key, now = Date.now()) {
         p.barcode,
         p.tiers,
         p.history,
+        p.stock ?? null,
+        p.low_at ?? 5,
       ],
     );
     await tx.runAsync('DELETE FROM trash WHERE key=?', [key]);
