@@ -17,6 +17,7 @@ import { Directory, File } from 'expo-file-system';
 import { useSQLiteContext } from 'expo-sqlite';
 import { version } from '../package.json';
 import { resetCatalog, deleted, recover, retention, reminderThreshold } from '../data/activity';
+import { ledger } from '../data/utang';
 import { sales } from '../data/sales';
 import { get, decodeBackup, encodeBackup, maxBytes, put, restore } from '../data/backup';
 import { Palette } from '../theme';
@@ -60,7 +61,7 @@ export default function Settings({
   function confirmReset() {
     ask(
       'Reset products?',
-      `Move all ${productCount} products to Recently deleted and clear the basket and recent lookups? You can recover products individually for 30 days. Sales history, store settings and saved backup files stay unchanged.`,
+      `Move all ${productCount} products to Recently deleted and clear the basket and recent lookups? You can recover products individually for 30 days. Utang, sales history, store settings and saved backup files stay unchanged.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -145,9 +146,10 @@ export default function Settings({
   async function backup() {
     const products = await db.getAllAsync('SELECT * FROM products ORDER BY name ASC');
     const receipts = await sales(db);
-    if (!products.length && !receipts.length)
-      return Alert.alert('No products or sales to back up.');
-    const text = encodeBackup(products, settings, receipts);
+    const entries = await ledger(db);
+    if (!products.length && !receipts.length && !entries.length)
+      return Alert.alert('No products, sales or utang to back up.');
+    const text = encodeBackup(products, settings, receipts, entries);
     const date = JSON.parse(text).createdAt;
     const folder = await Directory.pickDirectoryAsync();
     const file = folder.createFile(
@@ -185,6 +187,9 @@ export default function Settings({
         data.products.length +
         ' products\n' +
         new Date(data.createdAt).toLocaleString() +
+        (data.ledger
+          ? '\nReplaces utang history with ' + data.ledger.length + ' entries.'
+          : '\nKeeps existing utang history.') +
         (data.sales
           ? '\nReplaces sales history with ' + data.sales.length + ' sales.'
           : '\nOlder backup. Keeps sales history and resets stock.') +
@@ -302,8 +307,8 @@ export default function Settings({
               </Text>
             )}
             <Text style={caption}>
-              Save stock, sales, products, barcodes, prices, history, favorites and settings as a
-              JSON file. Choose a folder outside the app. The basket is temporary.
+              Save utang, stock, sales, products, barcodes, prices, history, favorites and settings
+              as a JSON file. Choose a folder outside the app. The basket is temporary.
             </Text>
             <Text style={caption}>
               Last backup on this device ·{' '}

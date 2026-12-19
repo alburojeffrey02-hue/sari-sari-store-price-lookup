@@ -1,7 +1,10 @@
 import { useConfirmation } from './Confirmation';
+import { CustomerField } from './Utang';
+import { customerName } from '../data/utang';
 import { cents } from '../pricing';
 import React, { useState } from 'react';
 import {
+  Switch,
   Alert,
   StatusBar,
   KeyboardAvoidingView,
@@ -23,20 +26,29 @@ export default function Basket({ tracking, onCheckout, basket, onChange, onClose
   const c = React.useContext(Palette);
   const styles = React.useMemo(() => makeStyles(c), [c]);
   const [cash, setCash] = useState('');
-  const paid = cashCents(cash);
+  const [credit, setCredit] = useState(false);
+  const [name, setName] = useState('');
+  const customer = credit ? customerName(name) : undefined;
+  const paid = credit && !cash.trim() ? 0 : cashCents(cash);
   const difference = paid === null ? null : paid - basket.total;
 
   const lock = React.useRef(false);
   const [busy, setBusy] = useState(false);
   const short = tracking && basket.lines.find((l) => l.stock != null && l.quantity > l.stock);
-  const blocked = busy || !!short || difference === null || difference < 0 || !basket.count;
+  const blocked =
+    busy ||
+    !!short ||
+    difference === null ||
+    (credit ? !customer || difference >= 0 : difference < 0) ||
+    !basket.count;
   function confirmSale() {
     if (blocked || lock.current) return;
     ask(
       'Complete sale?',
       pesos(basket.total) +
-        ' · Change ' +
-        pesos(difference) +
+        (credit
+          ? ' · Cash ' + pesos(paid) + '\nUtang for ' + customer + ': ' + pesos(-difference)
+          : ' · Change ' + pesos(difference)) +
         (tracking ? '\nTracked stock will be deducted.' : ''),
       [
         { text: 'Cancel', style: 'cancel' },
@@ -47,7 +59,7 @@ export default function Basket({ tracking, onCheckout, basket, onChange, onClose
             lock.current = true;
             setBusy(true);
             try {
-              await onCheckout(paid);
+              await onCheckout(paid, customer);
             } catch (error) {
               lock.current = false;
               setBusy(false);
@@ -135,6 +147,23 @@ export default function Basket({ tracking, onCheckout, basket, onChange, onClose
               <Text style={[styles.heading, { color: c.primary, fontSize: 26 }]}>
                 Total {pesos(basket.total)}
               </Text>
+              <View style={styles.line}>
+                <Text style={styles.label}>Utang</Text>
+                <Switch
+                  accessibilityLabel="Utang"
+                  value={credit}
+                  onValueChange={setCredit}
+                  trackColor={{ true: c.fill, false: c.border }}
+                />
+              </View>
+              {credit && (
+                <>
+                  <CustomerField name={name} setName={setName} />
+                  <Text style={{ color: c.muted }}>
+                    Leave cash blank for full utang or enter a partial payment.
+                  </Text>
+                </>
+              )}
               <Text style={styles.label}>Cash received (₱)</Text>
               <TextInput
                 style={styles.input}
@@ -144,38 +173,48 @@ export default function Basket({ tracking, onCheckout, basket, onChange, onClose
                 placeholder="0.00"
                 accessibilityLabel="Cash received"
               />
-              <View style={styles.quick}>
-                {[50, 100, 200, 500, 1000]
-                  .filter((n) => n * 100 >= basket.total)
-                  .slice(0, 3)
-                  .map((n) => (
-                    <TouchableOpacity
-                      key={n}
-                      style={styles.note}
-                      accessibilityRole="button"
-                      onPress={() => setCash(String(n))}
-                    >
-                      <Text style={styles.noteText}>₱{n}</Text>
-                    </TouchableOpacity>
-                  ))}
-                <TouchableOpacity
-                  style={styles.note}
-                  accessibilityRole="button"
-                  onPress={() => setCash((basket.total / 100).toFixed(2))}
-                >
-                  <Text style={styles.noteText}>Exact</Text>
-                </TouchableOpacity>
-              </View>
-              {!!cash.trim() && (
+              {!credit && (
+                <View style={styles.quick}>
+                  {[50, 100, 200, 500, 1000]
+                    .filter((n) => n * 100 >= basket.total)
+                    .slice(0, 3)
+                    .map((n) => (
+                      <TouchableOpacity
+                        key={n}
+                        style={styles.note}
+                        accessibilityRole="button"
+                        onPress={() => setCash(String(n))}
+                      >
+                        <Text style={styles.noteText}>₱{n}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  <TouchableOpacity
+                    style={styles.note}
+                    accessibilityRole="button"
+                    onPress={() => setCash((basket.total / 100).toFixed(2))}
+                  >
+                    <Text style={styles.noteText}>Exact</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+              {(credit || !!cash.trim()) && (
                 <Text
                   accessibilityLiveRegion="polite"
-                  style={[styles.result, (paid === null || difference < 0) && styles.warning]}
+                  style={[
+                    styles.result,
+                    (paid === null || (credit ? difference >= 0 : difference < 0)) &&
+                      styles.warning,
+                  ]}
                 >
                   {paid === null
                     ? 'Enter a valid amount with up to two decimal places.'
-                    : difference < 0
-                      ? 'Still due ' + pesos(-difference)
-                      : 'Change ' + pesos(difference)}
+                    : credit
+                      ? difference < 0
+                        ? 'Utang ' + pesos(-difference)
+                        : 'Turn off Utang for a fully paid sale.'
+                      : difference < 0
+                        ? 'Still due ' + pesos(-difference)
+                        : 'Change ' + pesos(difference)}
                 </Text>
               )}
             </View>

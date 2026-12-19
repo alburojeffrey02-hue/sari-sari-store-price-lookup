@@ -2,7 +2,7 @@
 
 # SariScan
 
-An offline price checker, basket calculator, and sales tracker for Philippine sari-sari stores. Look up products by name or barcode, manage tingi and bundle prices, and calculate change in pesos. The app stores your catalog on the device using SQLite.
+An offline price checker, basket calculator, sales tracker, and utang ledger for Philippine sari-sari stores. Look up products by name or barcode, manage tingi and bundle prices, and calculate change in pesos. The app stores your catalog on the device using SQLite.
 
 **Every fresh installation starts with an empty catalog.** No reset or sample data cleanup is needed.
 
@@ -63,10 +63,29 @@ Tap **View basket** to adjust quantities, review savings, and enter cash receive
 ## Record a sale
 
 1. Open **View basket** and review the quantities and bundle savings.
-2. Enter the cash received or tap **Exact**. **Complete sale** becomes available when the payment covers the total and tracked stock is sufficient.
-3. Tap **Complete sale** and confirm. SariScan saves the receipt and any stock deductions in one transaction. If checkout fails, the basket stays open. A successful sale clears it and shows the change due.
+2. For a cash sale, enter the cash received or tap **Exact**. **Complete sale** becomes available when the payment covers the total and tracked stock is sufficient.
+3. Tap **Complete sale** and confirm. SariScan saves the receipt and any stock deductions in one transaction. If checkout fails, the basket stays open. A successful sale clears it and shows the change due or the amount added to utang.
 
 Tap **Sales history** above the catalog to see today's sales total in pesos and receipts ordered newest first. Tap a receipt for quantities, selling units, prices, bundle-adjusted totals, cash, and change. Receipts stay on this device even when you rename or delete products. Recording a sale works with inventory off.
+
+## Utang tracker
+
+Tap **Utang** above the catalog to see the total outstanding, search customers, and open a dated account history. Each customer needs a unique name or nickname. Capitalization and extra spaces are ignored, so use distinct labels such as “Ana Cruz” and “Ana Reyes” for customers who share a first name.
+
+### Sell on credit
+
+1. Open **View basket** and turn on **Utang**. Enter a new name or choose a customer suggestion.
+2. Leave cash blank for full credit or enter the partial payment. For a fully paid purchase, switch Utang off.
+3. Review the unpaid amount and tap **Complete sale**. Confirm the name and balance. SariScan records the sale, deducts tracked stock, and adds the unpaid amount to the customer's account together.
+
+For example, a ₱100 basket with ₱30 cash adds ₱70 to utang. **Sales history** counts the full ₱100 on the sale date and shows the original credit amount. Check **Utang** for the remaining balance after repayments.
+
+### Record payments and previous debts
+
+- Select a customer and tap **Record payment**. Enter a partial amount or tap **Pay full balance**, add an optional note, and confirm. Payments cannot exceed the balance. Fully paid accounts keep their history.
+- Use **Add utang** for an opening balance or a charge outside the basket. Avoid entering a credit sale twice. Manual charges and repayments do not change sales totals or stock.
+
+Balances stay on this device. Backup JSON files contain customer names, notes, and payment history. Keep them private.
 
 ## Optional inventory and low-stock alerts
 
@@ -85,12 +104,12 @@ Catalogs stay on each device. To move from Expo Go to a standalone APK, or to an
 
 | Settings option | What it does |
 | --- | --- |
-| **Save backup** | Exports your catalog and sales (at least one product or sale required) to a verified JSON file. Save it outside the app and keep a copy off the phone. Settings shows the last backup date and recommends a backup after 10 changes. |
-| **Restore from file** | Validates the file and shows a preview before confirmation. Restoring **replaces** the active catalog, stock, settings, and sales history for v3 backups and clears the basket and recent lookups. Back up current data first. |
+| **Save backup** | Exports your catalog, sales, and utang ledger (at least one product, sale, or ledger entry required) to a verified JSON file. Save it outside the app and keep a copy off the phone. Settings shows the last backup date and recommends a backup after 10 changes. |
+| **Restore from file** | Validates the file and shows a preview before confirmation. Restoring **replaces** the active catalog, stock, settings, sales history, and utang ledger for v4 backups and clears the basket and recent lookups. Back up current data first. |
 | **Recently deleted** | Recover individual products for 30 days, including their prices, favorites, barcodes, and history. **Delete forever** removes the recovery copy immediately. |
-| **Reset products** | Moves all products to Recently deleted and clears the basket and recent lookups. Sales history, store settings, and existing backup files remain unchanged. |
+| **Reset products** | Moves all products to Recently deleted and clears the basket and recent lookups. Utang, sales history, store settings, and existing backup files remain unchanged. |
 
-Version 3 backups include stock counts, thresholds, receipts, products, favorites, barcodes, bundle prices, price history, and store settings. They exclude the basket, recent lookups, and deleted products. The file limit is 10 MB. Restoring an older v1 or v2 backup preserves current receipts but restores products without stock counts. Save a current backup before restoring.
+Version 4 backups include customer charges, repayments, stock counts, thresholds, receipts, products, favorites, barcodes, bundle prices, price history, and store settings. They exclude the basket, recent lookups, and deleted products. The file limit is 10 MB. Older v1–v3 backups leave the current utang ledger untouched. A v3 restore replaces sales and stock. Restoring an older v1 or v2 backup preserves current receipts but restores products without stock counts. Save a current backup before restoring.
 
 ## Run locally
 
@@ -111,7 +130,7 @@ Open the project in a compatible version of Expo Go. Use a physical phone to tes
 node --test *.test.mjs
 ```
 
-The tests cover checkout rollback, stock alerts, sales backups, database upgrades, first-launch setup, search, basket calculations, bundle pricing, duplicate detection, price history, backups, recovery, and empty-catalog initialization.
+The tests cover credit sales, partial payments, overpayment protection, utang backup and restore, checkout rollback, stock alerts, sales backups, database upgrades, first-launch setup, search, basket calculations, bundle pricing, duplicate detection, price history, backups, recovery, and empty-catalog initialization.
 
 ### App icon and launch screen
 

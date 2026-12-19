@@ -212,3 +212,73 @@ test('paused stock, sales backup, legacy restore and corrupt history', async (t)
   assert.equal(catalog(db)[0].stock, null);
   assert.deepEqual(await sales(db), backup.sales);
 });
+
+import { ledger, accounts, recordEntry } from './data/utang.js';
+test('full and partial credit checkout track unpaid centavos, preserve receipts and deduct stock once', async (t) => {
+  const db = await fixture(t);
+  await initializeDatabase(db);
+  db.runAsync('UPDATE products SET stock=6');
+  const basket = summarize(catalog(db), { 1: 3 });
+  await checkout(db, basket, 150, true, '  Ana   Cruz ');
+  await checkout(db, basket, 0, true, 'ana cruz');
+  const [a] = accounts(await ledger(db));
+  assert.equal(a.balance, 1650);
+  assert.equal(a.name, 'Ana Cruz');
+  assert.equal(catalog(db)[0].stock, 0);
+  await recordEntry(db, 'ANA CRUZ', 'payment', 650, 'Cash');
+  assert.equal(accounts(await ledger(db))[0].balance, 1000);
+  await assert.rejects(recordEntry(db, 'Ana Cruz', 'payment', 1001));
+  await recordEntry(db, 'Ana Cruz', 'payment', 1000);
+  assert.equal(accounts(await ledger(db))[0].balance, 0);
+  const receipts = await sales(db);
+  assert.equal(receipts.length, 2);
+  assert.equal(receipts[1].customer, 'Ana Cruz');
+  assert.equal(receipts[1].paid, 150);
+  assert.equal(catalog(db)[0].stock, 0);
+});
+test('invalid credit and failed sales roll back the ledger and stock', async (t) => {
+  const db = await fixture(t);
+  await initializeDatabase(db);
+  db.runAsync('UPDATE products SET stock=5');
+  const basket = summarize(catalog(db), { 1: 1 });
+  await assert.rejects(checkout(db, basket, 0, true, '  '));
+  await assert.rejects(checkout(db, basket, 400, true, 'Mia'));
+  db.execAsync(
+    "CREATE TRIGGER reject_sale BEFORE INSERT ON sales BEGIN SELECT RAISE(ABORT,'failure'); END;",
+  );
+  await assert.rejects(checkout(db, basket, 0, true, 'Mia'));
+  assert.deepEqual(await ledger(db), []);
+  assert.equal(catalog(db)[0].stock, 5);
+});
+test('manual debts, separate customers, backup round trip and older backups', async (t) => {
+  const db = await fixture(t);
+  await initializeDatabase(db);
+  const settings = { name: 'Test', dark: false };
+  await recordEntry(db, 'Ben', 'charge', 1250, 'Opening balance');
+  await recordEntry(db, 'Luz', 'charge', 200);
+  for (const bad of [0, -1, 1.2]) await assert.rejects(recordEntry(db, 'Ben', 'payment', bad));
+  const entries = await ledger(db);
+  const data = decodeBackup(encodeBackup([], settings, [], entries));
+  await recordEntry(db, 'Ben', 'payment', 500);
+  await restore(db, data);
+  assert.deepEqual(await ledger(db), entries);
+  assert.deepEqual(
+    accounts(entries).map((a) => a.balance),
+    [1250, 200],
+  );
+  await assert.rejects(restore(db, { ...data, ledger: [{ ...entries[0], kind: 'payment' }] }));
+  assert.deepEqual(await ledger(db), entries);
+  await restore(db, {
+    ...data,
+    format: 'sariscan-v3',
+    sales: [
+      {
+        date: new Date().toISOString(),
+        paid: 100,
+        total: 100,
+        lines: [{ name: 'Rice', unit: 'pc', quantity: 1, price: 100, subtotal: 100 }],
+      },
+    ],
+  });
+  assert.deepEqual(await ledger(db), entries);
+});

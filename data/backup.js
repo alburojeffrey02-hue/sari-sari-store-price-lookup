@@ -1,7 +1,8 @@
+import { accounts, insertEntry } from './utang.js';
 import { validSale, validStock } from './sales.js';
 import { codeKey, validDetails } from '../pricing.js';
 export const defaults = { name: 'My Store', dark: false };
-const format = 'sariscan-v3';
+const format = 'sariscan-v4';
 export const maxBytes = 10 * 1024 * 1024;
 
 function validName(value) {
@@ -9,8 +10,14 @@ function validName(value) {
 }
 function validate(data) {
   const { settings, products, createdAt } = data;
+  const hasSales = data.format === format || data.format === 'sariscan-v3';
+  const entries = data.format === format ? data.ledger : null;
+  if (data.format === format) {
+    if (!Array.isArray(entries)) throw Error('Missing utang history');
+    accounts(entries);
+  }
   if (
-    ![format, 'judithas-store-v2', 'judithas-store-v1'].includes(data.format) ||
+    ![format, 'sariscan-v3', 'judithas-store-v2', 'judithas-store-v1'].includes(data.format) ||
     !validName(createdAt) ||
     !Number.isFinite(Date.parse(createdAt)) ||
     !validName(settings?.name) ||
@@ -18,8 +25,8 @@ function validate(data) {
     typeof settings.dark !== 'boolean' ||
     !Array.isArray(products) ||
     (settings.inventory !== undefined && typeof settings.inventory !== 'boolean') ||
-    (data.format === format && (!Array.isArray(data.sales) || !data.sales.every(validSale))) ||
-    (!products.length && !(data.format === format && data.sales.length))
+    (hasSales && (!Array.isArray(data.sales) || !data.sales.every(validSale))) ||
+    (!products.length && !(hasSales && data.sales.length) && !entries?.length)
   )
     throw new Error('Invalid or empty store backup');
   const codes = new Set();
@@ -49,7 +56,8 @@ function validate(data) {
     format: data.format,
     createdAt,
     products,
-    sales: data.format === format ? data.sales : null,
+    ledger: entries,
+    sales: hasSales ? data.sales : null,
     settings: {
       name: settings.name,
       dark: settings.dark,
@@ -58,9 +66,9 @@ function validate(data) {
   };
 }
 
-export function encodeBackup(products, settings, sales = []) {
+export function encodeBackup(products, settings, sales = [], ledger = []) {
   return JSON.stringify(
-    validate({ format, sales, products, settings, createdAt: new Date().toISOString() }),
+    validate({ format, ledger, sales, products, settings, createdAt: new Date().toISOString() }),
   );
 }
 export function decodeBackup(text) {
@@ -79,8 +87,12 @@ export async function get(db, key, fallback) {
 }
 
 export async function restore(db, data) {
-  const { products, settings, sales } = validate(data);
+  const { products, settings, sales, ledger } = validate(data);
   await db.withExclusiveTransactionAsync(async (tx) => {
+    if (ledger) {
+      await tx.runAsync('DELETE FROM utang');
+      for (const entry of ledger) await insertEntry(tx, entry);
+    }
     if (sales) {
       await tx.runAsync('DELETE FROM sales');
       for (let i = sales.length - 1; i >= 0; i--)

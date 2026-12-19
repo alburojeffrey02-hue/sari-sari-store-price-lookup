@@ -1,3 +1,4 @@
+import { customerName, insertEntry } from './utang.js';
 import { lineCost, cents } from '../pricing.js';
 
 export const low = (p) => p.stock != null && p.stock <= (p.low_at ?? 5);
@@ -16,7 +17,9 @@ export function validSale(s) {
     Number.isFinite(Date.parse(s.date)) &&
     whole(s.total) &&
     whole(s.paid) &&
-    s.paid >= s.total &&
+    (s.customer === undefined
+      ? s.paid >= s.total
+      : s.paid < s.total && !!customerName(s.customer) && s.customer.length <= 60) &&
     Array.isArray(s.lines) &&
     s.lines.length > 0 &&
     s.lines.every(
@@ -37,8 +40,9 @@ export async function sales(db) {
   return rows.map((row) => JSON.parse(row.receipt));
 }
 
-export async function checkout(db, basket, paid, tracking) {
+export async function checkout(db, basket, paid, tracking, customer) {
   const receipt = { date: new Date().toISOString(), total: basket.total, paid, lines: [] };
+  if (customer !== undefined) receipt.customer = customerName(customer);
   const alerts = [];
   await db.withExclusiveTransactionAsync(async (tx) => {
     for (const line of basket.lines) {
@@ -69,6 +73,17 @@ export async function checkout(db, basket, paid, tracking) {
       });
     }
     if (!validSale(receipt)) throw new Error('Check the basket and payment amount.');
+    if (receipt.customer)
+      await insertEntry(tx, {
+        name: receipt.customer,
+        kind: 'sale',
+        amount: receipt.total - paid,
+        date: receipt.date,
+        note: receipt.lines
+          .map((l) => l.quantity + ' × ' + l.name)
+          .join(', ')
+          .slice(0, 240),
+      });
     await tx.runAsync('INSERT INTO sales(receipt) VALUES(?)', [JSON.stringify(receipt)]);
     await tx.runAsync(
       "INSERT INTO preferences(key,value) VALUES('changes','1') ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+1",

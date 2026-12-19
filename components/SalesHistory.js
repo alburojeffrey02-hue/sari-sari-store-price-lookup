@@ -99,7 +99,10 @@ export default function SalesHistory({ onClose }) {
                     </View>
                   ))}
                   <Text style={meta}>
-                    Cash {pesos(item.paid)} · Change {pesos(item.paid - item.total)}
+                    Cash {pesos(item.paid)} ·{' '}
+                    {item.customer
+                      ? 'Utang at sale · ' + item.customer + ' · ' + pesos(item.total - item.paid)
+                      : 'Change ' + pesos(item.paid - item.total)}
                   </Text>
                 </>
               )}

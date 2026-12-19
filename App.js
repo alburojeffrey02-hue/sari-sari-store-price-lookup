@@ -24,6 +24,7 @@ import StoreStartup from './components/StoreStartup';
 import { get } from './data/backup';
 import { Palette, colors, night } from './theme';
 import { checkout, low } from './data/sales';
+import Utang from './components/Utang';
 import SalesHistory from './components/SalesHistory';
 import Basket from './components/Basket';
 import { adjust, filterProducts, summarize, pesos } from './catalog';
@@ -74,6 +75,7 @@ function StoreCatalogScreen({ initialSettings }) {
   }
   const [filter, setFilter] = useState('All');
   const [counts, setCounts] = useState({});
+  const [utangOpen, setUtangOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [basketOpen, setBasketOpen] = useState(false);
   const tracking = !!settings.inventory;
@@ -310,6 +312,13 @@ function StoreCatalogScreen({ initialSettings }) {
             >
               <Text style={styles.chipText}>Sales history</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.chip}
+              onPress={() => setUtangOpen(true)}
+            >
+              <Text style={styles.chipText}>Utang</Text>
+            </TouchableOpacity>
             {['All', ...(tracking ? ['Low stock'] : []), 'Favorites', 'Recent', ...CATEGORIES].map(
               (label) => (
                 <TouchableOpacity
@@ -405,12 +414,13 @@ function StoreCatalogScreen({ initialSettings }) {
             <Text style={styles.addBtnText}>{pesos(basket.total)}</Text>
           </TouchableOpacity>
         )}
+        {utangOpen && <Utang onClose={() => setUtangOpen(false)} />}
         {historyOpen && <SalesHistory onClose={() => setHistoryOpen(false)} />}
         {basketOpen && (
           <Basket
             tracking={tracking}
-            onCheckout={async (paid) => {
-              const alerts = await checkout(db, basket, paid, tracking);
+            onCheckout={async (paid, customer) => {
+              const alerts = await checkout(db, basket, paid, tracking, customer);
               setBasketOpen(false);
               setCounts({});
               if (tracking)
@@ -421,8 +431,9 @@ function StoreCatalogScreen({ initialSettings }) {
                 );
               Alert.alert(
                 'Sale recorded',
-                'Change ' +
-                  pesos(paid - basket.total) +
+                (customer
+                  ? customer + ' · Utang ' + pesos(basket.total - paid)
+                  : 'Change ' + pesos(paid - basket.total)) +
                   (alerts.length ? '\n\nLow stock\n' + alerts.join('\n') : ''),
               );
             }}
