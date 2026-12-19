@@ -4,10 +4,12 @@
     "slug": "judithas-store",
     "version": "1.0.0",
     "android": {
+      "permissions":["android.permission.VIBRATE"],
       "package": "com.alburo.judithasstore"
     },
     "plugins": [
       "expo-sqlite",
+      ["expo-audio",{"microphonePermission":false,"recordAudioAndroid":false,"enableBackgroundPlayback":false}],
       ["expo-camera",{"cameraPermission":"Scan barcodes to find and register store products.","microphonePermission":false,"recordAudioAndroid":false}]
     ]
   }

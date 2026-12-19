@@ -28,6 +28,8 @@ function describe(snapshot) {
 export default function ProductFormModal({
   visible,
   lookup,
+  scanToBasket,
+  basket,
   product, // null when adding, object when editing
   onClose,
   onSave,
@@ -126,14 +128,18 @@ export default function ProductFormModal({
   };
 
   const handleDeletePress = () => {
-    Alert.alert('Delete Product', `Are you sure you want to remove "${product.name}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => onDelete(product.id),
-      },
-    ]);
+    Alert.alert(
+      'Delete Product',
+      `Move "${product.name}" to Recently deleted? You can restore it in Settings for 30 days.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => onDelete(product.id),
+        },
+      ],
+    );
   };
 
   return (
@@ -144,7 +150,7 @@ export default function ProductFormModal({
       onRequestClose={scan ? () => setScan(false) : onClose}
     >
       {lookup ? (
-        <Scanner onRead={lookup} onClose={onClose} />
+        <Scanner scanToBasket={scanToBasket} basket={basket} onRead={lookup} onClose={onClose} />
       ) : scan ? (
         <Scanner
           onRead={(value) => {

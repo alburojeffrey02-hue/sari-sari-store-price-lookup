@@ -15,15 +15,62 @@ import {
 import { Directory, File } from 'expo-file-system';
 import { useSQLiteContext } from 'expo-sqlite';
 import { version } from '../package.json';
-import { decodeBackup, encodeBackup, maxBytes, put, restore } from '../data/backup';
+import { deleted, recover, retention, reminderThreshold } from '../data/activity';
+import { get, decodeBackup, encodeBackup, maxBytes, put, restore } from '../data/backup';
 import { Palette } from '../theme';
 
-export default function Settings({ settings, lastBackup, onBackup, onSave, onRestore, onClose }) {
+export default function Settings({
+  onRecover,
+  settings,
+  lastBackup,
+  onBackup,
+  onSave,
+  onRestore,
+  onClose,
+}) {
   const db = useSQLiteContext();
   const c = React.useContext(Palette);
   const [name, setName] = useState(settings.name);
   const [dark, setDark] = useState(settings.dark);
   const [busy, setBusy] = useState(false);
+  const [trash, setTrash] = useState([]);
+  const [expanded, setExpanded] = useState(false);
+  const [changes, setChanges] = useState(0);
+  async function refresh() {
+    setTrash(await deleted(db));
+    setChanges(await get(db, 'changes', 0));
+  }
+  React.useEffect(() => {
+    refresh().catch(() => Alert.alert('Cannot load recent changes'));
+  }, [db]);
+  async function bringBack(key) {
+    try {
+      await recover(db, key);
+      await onRecover();
+    } catch (error) {
+      Alert.alert('Could not restore product', error.message);
+    }
+    await refresh();
+  }
+  function erase(row) {
+    Alert.alert(
+      'Permanently delete?',
+      row.item.name +
+        ' and its price history will be removed from this device. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete forever',
+          style: 'destructive',
+          onPress: () =>
+            run(async () => {
+              await db.runAsync('DELETE FROM trash WHERE key=?', [row.key]);
+              await refresh();
+            }),
+        },
+      ],
+    );
+  }
   const dirty = name.trim() !== settings.name || dark !== settings.dark;
   const panel = { padding: 18, borderRadius: 18, backgroundColor: c.surface, gap: 14 };
   const label = { color: c.ink, fontSize: 16, fontWeight: '600' };
@@ -64,7 +111,11 @@ export default function Settings({ settings, lastBackup, onBackup, onSave, onRes
   }
   async function save() {
     const next = { name: name.trim(), dark };
-    await put(db, 'settings', next);
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      await put(tx, 'settings', next);
+      await put(tx, 'changes', (await get(tx, 'changes', 0)) + 1);
+    });
+    setChanges((n) => n + 1);
     onSave(next);
   }
   async function backup() {
@@ -80,7 +131,11 @@ export default function Settings({ settings, lastBackup, onBackup, onSave, onRes
     await file.write(text);
     if (file.size > maxBytes || (await file.text()) !== text)
       throw new Error('Backup verification failed');
-    await put(db, 'lastBackup', date);
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      await put(tx, 'lastBackup', date);
+      await put(tx, 'changes', 0);
+    });
+    setChanges(0);
     onBackup(date);
     Alert.alert('Backup saved', products.length + ' products saved to ' + file.name);
   }
@@ -186,6 +241,11 @@ export default function Settings({ settings, lastBackup, onBackup, onSave, onRes
           </View>
           <View style={panel}>
             <Text style={{ ...label, fontSize: 19 }}>Backup and restore</Text>
+            {changes >= reminderThreshold && (
+              <Text style={{ ...label, color: c.primary }}>
+                Backup recommended · {changes} changes since your last backup or restore.
+              </Text>
+            )}
             <Text style={caption}>
               Save products, barcodes, prices, history, favorites and settings as a JSON file.
               Choose a folder outside the app. The basket is temporary.
@@ -200,6 +260,36 @@ export default function Settings({ settings, lastBackup, onBackup, onSave, onRes
             {busy && <Text style={caption}>Working…</Text>}
             {button('Save backup', () => run(backup), true, dirty)}
             {button('Restore from file', () => run(choose), false, dirty)}
+          </View>
+          <View style={panel}>
+            {button('Recently deleted (' + trash.length + ')', () => setExpanded(!expanded))}
+            {expanded && (
+              <Text style={caption}>
+                Items expire after 30 days. Deleted items stay on this device and are excluded from
+                backups.
+              </Text>
+            )}
+            {expanded &&
+              trash.map((row) => (
+                <View
+                  key={row.key}
+                  style={{ gap: 9, borderTopWidth: 1, borderColor: c.border, paddingTop: 12 }}
+                >
+                  <Text style={label}>
+                    {row.item.name} · {row.item.unit_size}
+                  </Text>
+                  <Text style={caption}>
+                    {row.item.brand} · ₱{Number(row.item.price).toFixed(2)} · Expires{' '}
+                    {new Date(row.removed + retention).toLocaleDateString()}
+                  </Text>
+                  {button('Restore product', () => run(() => bringBack(row.key)))}
+                  <TouchableOpacity disabled={busy} onPress={() => erase(row)}>
+                    <Text style={{ color: c.warning, textAlign: 'center', padding: 12 }}>
+                      Delete forever
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
           </View>
           <Text style={caption}>Offline price lookup · Version {version}</Text>
         </ScrollView>

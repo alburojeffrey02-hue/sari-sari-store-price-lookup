@@ -5,7 +5,17 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Palette, categoryColors } from '../theme';
 
-function ProductCard({ item, onEdit, onFavorite, onAdd, quantity, list, width }) {
+function ProductCard({
+  item,
+  onQuick,
+  onLookup,
+  onEdit,
+  onFavorite,
+  onAdd,
+  quantity,
+  list,
+  width,
+}) {
   const c = React.useContext(Palette);
   const styles = React.useMemo(() => makeStyles(c), [c]);
   const accent = c.night ? c.primary : categoryColors[item.category] || c.primary;
@@ -52,7 +62,10 @@ function ProductCard({ item, onEdit, onFavorite, onAdd, quantity, list, width })
               key={d.qty}
               accessibilityRole="button"
               accessibilityLabel={`Add ${d.qty} units of ${item.name}`}
-              onPress={() => onAdd(item.id, d.qty)}
+              onPress={() => {
+                onLookup(item.id);
+                onAdd(item.id, d.qty);
+              }}
               style={{
                 minHeight: 44,
                 justifyContent: 'center',
@@ -66,7 +79,16 @@ function ProductCard({ item, onEdit, onFavorite, onAdd, quantity, list, width })
             </TouchableOpacity>
           ))}
         </View>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.price, list && styles.side]}>
+        <Text
+          accessibilityRole="button"
+          accessibilityLabel={`Price of ${item.name}, ₱${item.price}`}
+          accessibilityHint="Tap to remember, hold to edit price"
+          onPress={() => onLookup(item.id)}
+          onLongPress={() => onQuick(item)}
+          adjustsFontSizeToFit
+          numberOfLines={1}
+          style={[styles.price, list && styles.side]}
+        >
           ₱{Number(item.price).toFixed(2)}
         </Text>
         <TouchableOpacity
@@ -74,7 +96,10 @@ function ProductCard({ item, onEdit, onFavorite, onAdd, quantity, list, width })
           accessibilityLabel={`Add ${item.name} to basket`}
           accessibilityHint={quantity ? quantity + ' already in basket' : undefined}
           style={[styles.add, list && styles.compact, quantity > 0 && styles.filled]}
-          onPress={() => onAdd(item.id, 1)}
+          onPress={() => {
+            onLookup(item.id);
+            onAdd(item.id, 1);
+          }}
         >
           <Feather name="plus" size={18} color={quantity ? 'white' : c.primary} />
           {(!list || quantity > 0) && (

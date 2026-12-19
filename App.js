@@ -17,6 +17,8 @@ import {
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { Feather } from '@expo/vector-icons';
 import { conflict, codeKey, saveProduct } from './pricing';
+import QuickPrice from './components/QuickPrice';
+import { remember, recentIds, remove } from './data/activity';
 import Settings from './components/Settings';
 import { get, defaults } from './data/backup';
 import { Palette, colors, night } from './theme';
@@ -38,6 +40,16 @@ function StoreCatalogScreen() {
     ? 1
     : Math.min(5, Math.max(1, Math.floor((width - 20) / (169 * Math.max(1, fontScale)))));
   const db = useSQLiteContext();
+  const [quick, setQuick] = useState(null);
+  const [recent, setRecent] = useState([]);
+  const track = useCallback(
+    (id) => {
+      remember(db, id)
+        .then(setRecent)
+        .catch(() => console.warn('Could not record recent lookup'));
+    },
+    [db],
+  );
   const [products, setProducts] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
@@ -50,6 +62,7 @@ function StoreCatalogScreen() {
     setFilter('All');
     const found = products.find((p) => codeKey(p.barcode) === codeKey(code));
     setSearchQuery(found ? code : '');
+    if (found) track(found.id);
     if (!found) {
       setEditingProduct({ barcode: code });
       setModalVisible(true);
@@ -58,7 +71,23 @@ function StoreCatalogScreen() {
   const [filter, setFilter] = useState('All');
   const [counts, setCounts] = useState({});
   const [basketOpen, setBasketOpen] = useState(false);
-  const visibleProducts = filterProducts(products, filter, searchQuery);
+  const visibleProducts =
+    filter === 'Recent'
+      ? filterProducts(
+          recent.map((id) => products.find((p) => p.id === id)).filter(Boolean),
+          'All',
+          searchQuery,
+        )
+      : filterProducts(products, filter, searchQuery);
+  const onlyMatch =
+    searchQuery.trim() && filter !== 'Recent' && visibleProducts.length === 1
+      ? visibleProducts[0].id
+      : null;
+  useEffect(() => {
+    if (!onlyMatch) return;
+    const timer = setTimeout(() => track(onlyMatch), 650);
+    return () => clearTimeout(timer);
+  }, [onlyMatch, track]);
   const basket = summarize(products, counts);
 
   const loadProducts = useCallback(async () => {
@@ -83,6 +112,7 @@ function StoreCatalogScreen() {
 
   useEffect(() => {
     loadProducts();
+    recentIds(db).then(setRecent);
     get(db, 'settings', defaults).then(setSettings);
     get(db, 'lastBackup', null).then(setLastBackup);
   }, [db, loadProducts]);
@@ -92,10 +122,14 @@ function StoreCatalogScreen() {
     setModalVisible(true);
   }, []);
 
-  const handleOpenEdit = useCallback((item) => {
-    setEditingProduct(item);
-    setModalVisible(true);
-  }, []);
+  const handleOpenEdit = useCallback(
+    (item) => {
+      track(item.id);
+      setEditingProduct(item);
+      setModalVisible(true);
+    },
+    [track],
+  );
 
   const renderProduct = useCallback(
     ({ item }) => (
@@ -105,11 +139,23 @@ function StoreCatalogScreen() {
         quantity={counts[item.id] || 0}
         item={item}
         onEdit={handleOpenEdit}
+        onQuick={setQuick}
+        onLookup={track}
         onFavorite={toggleFavorite}
         onAdd={changeQuantity}
       />
     ),
-    [handleOpenEdit, toggleFavorite, changeQuantity, list, columns, counts, width, fontScale],
+    [
+      track,
+      handleOpenEdit,
+      toggleFavorite,
+      changeQuantity,
+      list,
+      columns,
+      counts,
+      width,
+      fontScale,
+    ],
   );
 
   const handleSaveProduct = async (data) => {
@@ -149,10 +195,29 @@ function StoreCatalogScreen() {
   };
 
   const handleDeleteProduct = async (id) => {
-    await db.runAsync('DELETE FROM products WHERE id = ?', [id]);
-    setModalVisible(false);
-    loadProducts();
+    try {
+      await remove(db, id);
+      setModalVisible(false);
+      setRecent((ids) => ids.filter((x) => x !== id));
+      setCounts((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      await loadProducts();
+    } catch {
+      Alert.alert('Could not move product to Recently deleted.');
+    }
   };
+
+  function scanToBasket(code) {
+    const item = products.find((p) => p.barcode && codeKey(p.barcode) === codeKey(code));
+    if (item) {
+      changeQuantity(item.id, 1);
+      track(item.id);
+    }
+    return item;
+  }
 
   return (
     <Palette.Provider value={c}>
@@ -224,7 +289,7 @@ function StoreCatalogScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.filters}
           >
-            {['All', 'Favorites', ...CATEGORIES].map((label) => (
+            {['All', 'Favorites', 'Recent', ...CATEGORIES].map((label) => (
               <TouchableOpacity
                 key={label}
                 accessibilityRole="button"
@@ -273,9 +338,11 @@ function StoreCatalogScreen() {
               <View style={styles.empty}>
                 <Feather name="search" size={28} color={c.muted} />
                 <Text style={styles.emptyText}>
-                  {filter === 'Favorites' && !searchQuery.trim()
-                    ? 'Tap a star on a product to save it here.'
-                    : 'No matches. Try another category or search.'}
+                  {filter === 'Recent' && !searchQuery.trim()
+                    ? 'Tap a price or scan a product to see your last 10 lookups here.'
+                    : filter === 'Favorites' && !searchQuery.trim()
+                      ? 'Tap a star on a product to save it here.'
+                      : 'No matches. Try another category or search.'}
                 </Text>
                 <TouchableOpacity
                   style={styles.addBtn}
@@ -311,7 +378,21 @@ function StoreCatalogScreen() {
         )}
 
         {/* Add / Edit Modal */}
+        {quick && (
+          <QuickPrice
+            item={quick}
+            onClose={() => setQuick(null)}
+            onSave={async (item) => {
+              await saveProduct(db, item);
+              setQuick(null);
+              track(item.id);
+              await loadProducts();
+            }}
+          />
+        )}
         <ProductFormModal
+          scanToBasket={scanToBasket}
+          basket={basket}
           visible={modalVisible || scanning}
           lookup={scanning ? scan : null}
           product={editingProduct}
@@ -324,12 +405,14 @@ function StoreCatalogScreen() {
         />
         {open && (
           <Settings
+            onRecover={loadProducts}
             settings={settings}
             lastBackup={lastBackup}
             onBackup={setLastBackup}
             onSave={setSettings}
             onClose={() => setOpen(false)}
             onRestore={(data) => {
+              setRecent([]);
               setProducts(data.products);
               setSettings(data.settings);
               setCounts({});

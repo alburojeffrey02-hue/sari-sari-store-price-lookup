@@ -85,5 +85,6 @@ export async function restore(db, data) {
       );
     }
     await put(tx, 'settings', settings);
+    await put(tx, 'changes', 0);
   });
 }

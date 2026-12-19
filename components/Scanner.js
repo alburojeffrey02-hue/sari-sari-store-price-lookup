@@ -5,24 +5,59 @@ import {
   TextInput,
   TouchableOpacity,
   Linking,
+  Vibration,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useAudioPlayer } from 'expo-audio';
+import { acceptScan } from '../data/activity';
+import { pesos } from '../catalog';
 import { validCode } from '../pricing';
 
-export default function Scanner({ onClose, onRead }) {
+export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
   const [permission, request] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [failed, setFailed] = useState(false);
   const [manual, setManual] = useState('');
   const [invalid, setInvalid] = useState(false);
+  const [continuous, setContinuous] = useState(false);
+  const [message, setMessage] = useState('');
+  const [lastCode, setLastCode] = useState('');
+  const previous = useRef({});
+  const sound = useAudioPlayer(require('../scan.wav'));
+  async function feedback() {
+    try {
+      await sound.seekTo(0);
+      sound.play();
+    } catch {
+      /* Visual feedback stays available. */
+    }
+  }
   const locked = useRef(false);
-  function read(value) {
+  function read(value, manualEntry = false) {
     if (locked.current) return;
     if (!validCode(value.trim())) return setInvalid(true);
+    setInvalid(false);
+    if (continuous) {
+      const code = value.trim();
+      if (!manualEntry && !acceptScan(previous.current, code, Date.now())) return;
+      const product = scanToBasket(code);
+      setManual('');
+      setLastCode(product ? code : '');
+      setMessage(
+        product
+          ? 'Added ' + product.name + ' · ' + product.unit_size
+          : 'Unknown barcode · ' + code + ' was not added',
+      );
+      if (product) {
+        Vibration.vibrate(65);
+        feedback();
+      }
+      return;
+    }
     locked.current = true;
     onRead(value.trim());
   }
@@ -41,11 +76,49 @@ export default function Scanner({ onClose, onRead }) {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
         <View style={s.row}>
           <Text style={[s.text, { fontSize: 22, fontWeight: '800' }]}>Scan barcode</Text>
-          {action('Cancel', () => {
+          {action(continuous ? 'Done' : 'Cancel', () => {
             locked.current = true;
             onClose();
           })}
         </View>
+        {scanToBasket && (
+          <View style={s.row}>
+            {['Lookup', 'Basket'].map((name, i) => (
+              <TouchableOpacity
+                key={name}
+                accessibilityRole="button"
+                accessibilityLabel={name + ' mode'}
+                accessibilityState={{ selected: continuous === !!i }}
+                style={[
+                  s.action,
+                  {
+                    backgroundColor: continuous === !!i ? '#FFD276' : '#DEF5EC',
+                    flex: 1,
+                    margin: 3,
+                  },
+                ]}
+                onPress={() => {
+                  setContinuous(!!i);
+                  previous.current = {};
+                  setMessage('');
+                  setLastCode('');
+                }}
+              >
+                <Text style={s.label}>{name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+        {continuous && (
+          <View style={{ gap: 6 }}>
+            <Text style={[s.text, { fontWeight: '800' }]}>
+              Basket ({basket.count}) · {pesos(basket.total)}
+            </Text>
+            <Text accessibilityLiveRegion="polite" style={s.text}>
+              {message || 'Scan items to add them automatically.'}
+            </Text>
+          </View>
+        )}
         {failed ? (
           <Text style={s.text}>Camera unavailable. Enter the code below.</Text>
         ) : permission?.granted ? (
@@ -60,6 +133,7 @@ export default function Scanner({ onClose, onRead }) {
               onMountError={() => setFailed(true)}
               onBarcodeScanned={({ data }) => read(data)}
             />
+            {continuous && lastCode && action('Add one more', () => read(lastCode, true))}
             <Text style={s.text}>Center one barcode in the camera view.</Text>
             {action(torch ? 'Turn flashlight off' : 'Turn flashlight on', () => setTorch(!torch))}
           </>
@@ -91,10 +165,10 @@ export default function Scanner({ onClose, onRead }) {
           autoCorrect={false}
           value={manual}
           onChangeText={setManual}
-          onSubmitEditing={() => read(manual)}
+          onSubmitEditing={() => read(manual, true)}
         />
         {invalid && <Text style={s.text}>Enter a barcode of 1–128 printable characters.</Text>}
-        {action('Use code', () => read(manual))}
+        {action('Use code', () => read(manual, true))}
       </ScrollView>
     </KeyboardAvoidingView>
   );
