@@ -91,3 +91,42 @@ test('lookups do not trigger reminders, edits do, reset survives reopening', asy
   await initializeActivity(db);
   assert.equal(await get(db, 'changes'), 0);
 });
+
+import { initializeDatabase } from './data/database.js';
+import { resetCatalog } from './data/activity.js';
+test('fresh catalog starts empty and stays empty after reset and restart', async (t) => {
+  const db = await fixture(t);
+  db.execAsync('DROP TABLE products');
+  await initializeDatabase(db);
+  const products = () => db.getAllAsync('SELECT * FROM products');
+  assert.equal(products().length, 0);
+  await put(db, 'settings', { name: 'Shop', dark: true });
+  await saveProduct(db, {
+    name: 'Tea',
+    brand: 'Test',
+    unit_size: '1 pc',
+    price: 4,
+    category: 'Food',
+    barcode: '1234',
+    tiers: '[]',
+  });
+  await initializeDatabase(db);
+  assert.equal(products().length, 1);
+  await remember(db, products()[0].id);
+  await resetCatalog(db);
+  await initializeDatabase(db);
+  assert.equal(products().length, 0);
+  assert.deepEqual(await recentIds(db), []);
+  assert.equal((await get(db, 'settings')).name, 'Shop');
+  await recover(db, 1);
+  assert.equal(products()[0].barcode, '1234');
+});
+test('failed reset leaves original catalog intact', async (t) => {
+  const db = await fixture(t);
+  db.execAsync(
+    "CREATE TRIGGER stop_reset BEFORE DELETE ON products BEGIN SELECT RAISE(ABORT,'stop'); END;",
+  );
+  await assert.rejects(resetCatalog(db), /stop/);
+  assert.equal(db.getAllAsync('SELECT * FROM products').length, 1);
+  assert.equal(db.getAllAsync('SELECT * FROM trash').length, 0);
+});

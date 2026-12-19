@@ -88,3 +88,19 @@ export function acceptScan(last, code, now) {
   last.at = now;
   return !repeated;
 }
+
+export async function resetCatalog(db) {
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const removed = Date.now();
+    const rows = await tx.getAllAsync('SELECT * FROM products');
+    for (const row of rows) {
+      await tx.runAsync('INSERT INTO trash(removed,snapshot) VALUES(?,?)', [
+        removed,
+        JSON.stringify(row),
+      ]);
+    }
+    await tx.runAsync('DELETE FROM products');
+    await tx.runAsync('DELETE FROM recent');
+    await tx.runAsync("DELETE FROM preferences WHERE key='changes'");
+  });
+}

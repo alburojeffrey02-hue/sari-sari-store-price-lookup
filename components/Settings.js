@@ -16,11 +16,12 @@ import {
 import { Directory, File } from 'expo-file-system';
 import { useSQLiteContext } from 'expo-sqlite';
 import { version } from '../package.json';
-import { deleted, recover, retention, reminderThreshold } from '../data/activity';
+import { resetCatalog, deleted, recover, retention, reminderThreshold } from '../data/activity';
 import { get, decodeBackup, encodeBackup, maxBytes, put, restore } from '../data/backup';
 import { Palette } from '../theme';
 
 export default function Settings({
+  productCount,
   onRecover,
   settings,
   lastBackup,
@@ -53,6 +54,24 @@ export default function Settings({
       Alert.alert('Could not restore product', error.message);
     }
     await refresh();
+  }
+  function confirmReset() {
+    ask(
+      'Reset products?',
+      `Move all ${productCount} products to Recently deleted and clear the basket and recent lookups? You can recover products individually for 30 days. Store settings and saved backup files stay unchanged.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset products',
+          style: 'destructive',
+          onPress: () =>
+            run(async () => {
+              await resetCatalog(db);
+              onRestore({ products: [], settings });
+            }),
+        },
+      ],
+    );
   }
   function erase(row) {
     ask(
@@ -296,6 +315,29 @@ export default function Settings({
                 </View>
               ))}
           </View>
+          {productCount > 0 && (
+            <View style={panel}>
+              <Text style={label}>Start fresh</Text>
+              <Text style={caption}>
+                Save a backup first if you want to restore the whole catalog later.
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={busy || dirty}
+                onPress={confirmReset}
+                style={{
+                  backgroundColor: c.danger,
+                  borderRadius: 12,
+                  padding: 14,
+                  opacity: busy || dirty ? 0.5 : 1,
+                }}
+              >
+                <Text style={{ ...label, color: 'white', textAlign: 'center' }}>
+                  Reset products
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
           <Text style={caption}>Offline price lookup · Version {version}</Text>
         </ScrollView>
       </SafeAreaView>

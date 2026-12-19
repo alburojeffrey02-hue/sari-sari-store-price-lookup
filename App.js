@@ -344,20 +344,25 @@ function StoreCatalogScreen() {
               <View style={styles.empty}>
                 <Feather name="search" size={28} color={c.muted} />
                 <Text style={styles.emptyText}>
-                  {filter === 'Recent' && !searchQuery.trim()
-                    ? 'Tap a price or scan a product to see your last 10 lookups here.'
-                    : filter === 'Favorites' && !searchQuery.trim()
-                      ? 'Tap a star on a product to save it here.'
-                      : 'No matches. Try another category or search.'}
+                  {!products.length
+                    ? 'Your catalog is empty. Add your first product to get started.'
+                    : filter === 'Recent' && !searchQuery.trim()
+                      ? 'Tap a price or scan a product to see your last 10 lookups here.'
+                      : filter === 'Favorites' && !searchQuery.trim()
+                        ? 'Tap a star on a product to save it here.'
+                        : 'No matches. Try another category or search.'}
                 </Text>
                 <TouchableOpacity
                   style={styles.addBtn}
                   onPress={() => {
                     setFilter('All');
                     setSearchQuery('');
+                    if (!products.length) handleOpenAdd();
                   }}
                 >
-                  <Text style={styles.buttonText}>Show all products</Text>
+                  <Text style={styles.buttonText}>
+                    {products.length ? 'Show all products' : 'Add first product'}
+                  </Text>
                 </TouchableOpacity>
               </View>
             }
@@ -411,6 +416,7 @@ function StoreCatalogScreen() {
         />
         {open && (
           <Settings
+            productCount={products.length}
             onRecover={loadProducts}
             settings={settings}
             lastBackup={lastBackup}

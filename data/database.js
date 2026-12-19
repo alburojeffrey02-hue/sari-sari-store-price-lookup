@@ -1,5 +1,4 @@
-import { initializeActivity } from './activity';
-import initialProducts from './initialProducts.json';
+import { initializeActivity } from './activity.js';
 
 export const CATEGORIES = [
   'Food',
@@ -40,19 +39,5 @@ export async function initializeDatabase(db) {
       await db.execAsync(`ALTER TABLE products ADD COLUMN ${key} ${type}`);
   }
   await db.execAsync('CREATE UNIQUE INDEX IF NOT EXISTS barcode_unique ON products(barcode)');
-  if (!(await db.getFirstAsync("SELECT 1 FROM preferences WHERE key='initialized'"))) {
-    await db.withTransactionAsync(async () => {
-      const row = await db.getFirstAsync('SELECT COUNT(*) as count FROM products');
-      if (row && row.count === 0) {
-        for (const item of initialProducts) {
-          await db.runAsync(
-            'INSERT INTO products (name, brand, unit_size, price, category) VALUES (?, ?, ?, ?, ?)',
-            [item.name, item.brand, item.unit_size, item.price, item.category],
-          );
-        }
-      }
-      await db.runAsync("INSERT OR IGNORE INTO preferences VALUES ('initialized','true')");
-    });
-  }
   await initializeActivity(db);
 }
