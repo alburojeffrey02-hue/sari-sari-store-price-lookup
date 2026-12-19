@@ -22,6 +22,7 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
   const c = React.useContext(Palette);
   const textStyle = [s.text, { color: c.ink }];
   const [permission, request] = useCameraPermissions();
+  const [facing, setFacing] = useState('back');
   const [torch, setTorch] = useState(false);
   const [failed, setFailed] = useState(false);
   const [manual, setManual] = useState('');
@@ -31,6 +32,11 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
   const [lastCode, setLastCode] = useState('');
   const previous = useRef({});
   const sound = useAudioPlayer(require('../scan.wav'));
+  function switchCamera() {
+    setTorch(false);
+    setFailed(false);
+    setFacing((side) => (side === 'back' ? 'front' : 'back'));
+  }
   async function feedback() {
     try {
       await sound.seekTo(0);
@@ -139,13 +145,18 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
           </View>
         )}
         {failed ? (
-          <Text style={textStyle}>Camera unavailable. Enter the code below.</Text>
+          <Text style={textStyle}>
+            {permission?.granted
+              ? (facing === 'front' ? 'Front' : 'Rear') +
+                ' camera unavailable. Try the other camera or enter the code below.'
+              : 'Camera unavailable. Enter the code below.'}
+          </Text>
         ) : permission?.granted ? (
           <>
             <CameraView
               style={{ height: 255 }}
-              facing="back"
-              enableTorch={torch}
+              facing={facing}
+              enableTorch={facing === 'back' && torch}
               barcodeScannerSettings={{
                 barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'itf14'],
               }}
@@ -154,7 +165,6 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
             />
             {continuous && lastCode && action('Add one more', () => read(lastCode, true))}
             <Text style={textStyle}>Center one barcode in the camera view.</Text>
-            {action(torch ? 'Turn flashlight off' : 'Turn flashlight on', () => setTorch(!torch))}
           </>
         ) : (
           <>
@@ -174,6 +184,14 @@ export default function Scanner({ onClose, onRead, scanToBasket, basket }) {
                     Linking.openSettings().catch(() => setFailed(true)),
                   ))}
           </>
+        )}
+        {permission?.granted && (
+          <View style={{ gap: 10 }}>
+            {action(facing === 'back' ? 'Use front camera' : 'Use rear camera', switchCamera)}
+            {!failed &&
+              facing === 'back' &&
+              action(torch ? 'Turn flashlight off' : 'Turn flashlight on', () => setTorch(!torch))}
+          </View>
         )}
         <TextInput
           style={{

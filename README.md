@@ -41,7 +41,7 @@ Tap the camera beside the search bar. Allow camera access or enter a code manual
 - **Lookup** finds one product. An unknown code opens a new product form with the barcode filled in. If the product already exists, cancel and scan the code from its edit form instead.
 - **Basket** keeps scanning and adds one selling unit per recognized code. Sound and vibration confirm each addition. Repeated camera readings are suppressed. Tap **Add one more** for identical items. Unknown codes are skipped.
 
-The scanner supports EAN-8, EAN-13, UPC-A, UPC-E, Code 39, Code 128, and ITF-14. A flashlight control is available on supported devices.
+The scanner supports EAN-8, EAN-13, UPC-A, UPC-E, Code 39, Code 128, and ITF-14. The scanner starts with the rear camera. Tap **Use front camera** or **Use rear camera** during lookup, basket scanning, or product registration. Switching cameras turns off the flashlight and keeps your basket intact. The flashlight control appears only for the rear camera.
 
 ## Set up tingi and bundle prices
 
