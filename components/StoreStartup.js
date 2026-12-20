@@ -49,7 +49,7 @@ export default function StoreStartup({ Catalog }) {
         <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Feather name="shopping-bag" size={26} color={c.primary} />
-            <Text style={{ fontSize: 24, fontWeight: '800', color: c.primary }}>SariScan</Text>
+            <Text style={{ fontSize: 24, fontWeight: '800', color: c.primary }}>TindaTala</Text>
           </View>
           {error ? <Text accessibilityRole="alert" style={{ color: c.danger }}>{error}</Text> : null}
           {store === undefined ? (

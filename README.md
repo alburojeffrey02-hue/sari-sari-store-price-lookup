@@ -1,8 +1,10 @@
-<img src="assets/icon.png" alt="SariScan storefront with a tiled roof and barcode" width="112" />
+<img src="assets/icon.png" alt="TindaTala storefront with a tiled roof and barcode" width="112" />
 
-# SariScan
+# TindaTala
 
-SariScan helps Philippine sari-sari stores check prices, scan barcodes, and record cash and credit sales in pesos. It works offline and stores products, receipts, and utang records in SQLite on your device.
+TindaTala helps Philippine sari-sari stores check prices, scan barcodes, and record cash and credit sales in pesos. It works offline and stores products, receipts, and utang records in SQLite on your device.
+
+For a simpler two-tab version, see [TindaTala Personal](https://github.com/alburojeffrey02-hue/sari-sari-store-price-lookup/tree/personal). The two Android editions can be installed side by side and store their data separately.
 
 **Just checking prices?** Add your products and use search or the scanner. Inventory starts off, and you can use the basket as a calculator without completing a sale.
 
@@ -10,7 +12,7 @@ SariScan helps Philippine sari-sari stores check prices, scan barcodes, and reco
 
 ## Set up your store
 
-A fresh installation starts with an empty catalog. On first launch, enter your store name (up to 48 characters) and tap **Continue**, or tap **Skip** to use **My Store**. Both choices are saved on this device. You can change the name later in **Settings → Store name → Save settings**. The Android app label stays **SariScan**.
+A fresh installation starts with an empty catalog. On first launch, enter your store name (up to 48 characters) and tap **Continue**, or tap **Skip** to use **My Store**. Both choices are saved on this device. You can change the name later in **Settings → Store name → Save settings**. The Android app label stays **TindaTala**.
 
 Existing catalogs and saved settings open directly. Restoring a backup also restores the store name from that backup.
 
@@ -75,7 +77,7 @@ Tap **View basket** to adjust quantities, review savings, and enter cash receive
 
 1. Open **View basket** and review the quantities and bundle savings.
 2. For a cash sale, enter the cash received or tap **Exact**. **Complete sale** becomes available when the payment covers the total and tracked stock is sufficient.
-3. Tap **Complete sale** and confirm. SariScan saves the receipt and any stock deductions in one transaction. If checkout fails, the basket stays open. A successful sale clears it and shows the change due or the amount added to utang.
+3. Tap **Complete sale** and confirm. TindaTala saves the receipt and any stock deductions in one transaction. If checkout fails, the basket stays open. A successful sale clears it and shows the change due or the amount added to utang.
 
 Tap **Sales History** in the bottom bar to see today's sales total in pesos and receipts ordered newest first. Tap a receipt for quantities, selling units, prices, bundle-adjusted totals, cash, and change. Receipts stay on this device even when you rename or delete products. Recording a sale works with inventory off.
 
@@ -93,7 +95,7 @@ Tap **Utang** in the bottom bar to see the total outstanding, search customers, 
 
 1. Open **View basket** and turn on **Utang**. Enter a new name or choose a customer suggestion.
 2. Leave cash blank for full credit or enter the partial payment. For a fully paid purchase, switch Utang off.
-3. Review the unpaid amount and tap **Complete sale**. Confirm the name and balance. SariScan records the sale, deducts tracked stock, and adds the unpaid amount to the customer's account together.
+3. Review the unpaid amount and tap **Complete sale**. Confirm the name and balance. TindaTala records the sale, deducts tracked stock, and adds the unpaid amount to the customer's account together.
 
 For example, a ₱100 basket with ₱30 cash adds ₱70 to utang. **Sales history** counts the full ₱100 on the sale date and shows the original credit amount. Check **Utang** for the remaining balance after repayments.
 
@@ -155,7 +157,7 @@ The tests cover credit sales, partial payments, overpayment protection, utang ba
 
 ### App icon and launch screen
 
-The white storefront and barcode appear on a blue background when SariScan launches. The [app icon](assets/icon.png), [Android adaptive foreground](assets/adaptive.png), and [splash artwork](assets/splash.png) are configured in `app.json`. Build and install a new APK to see branding changes.
+The white storefront and barcode appear on a blue background when TindaTala launches. The [app icon](assets/icon.png), [Android adaptive foreground](assets/adaptive.png), and [splash artwork](assets/splash.png) are configured in `app.json`. Build and install a new APK to see branding changes.
 
 ### Build a standalone Android APK
 
@@ -171,7 +173,7 @@ npx eas-cli@latest login
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-Follow the signing prompts. When the build finishes, download the APK from the build page and install it on your phone. Look for **SariScan** and the blue storefront icon in the app drawer. The installed app runs independently of Expo Go.
+Follow the signing prompts. When the build finishes, download the APK from the build page and install it on your phone. Look for **TindaTala** and the blue storefront icon in the app drawer. The installed app runs independently of Expo Go.
 
 To update an existing installation, save a backup first and install the new APK over the existing app. Pulling source changes on your computer leaves the APK on your phone unchanged.
 
