@@ -157,7 +157,7 @@ function StoreCatalogScreen({ initialSettings }) {
                 <Text numberOfLines={2} adjustsFontSizeToFit style={styles.storeTitle}>
                   {settings.name}
                 </Text>
-                <Text style={styles.subtitle}>SariScan Personal</Text>
+                <Text style={styles.subtitle}>TindaTala Personal</Text>
               </View>
               <TouchableOpacity
                 accessibilityLabel="Settings"

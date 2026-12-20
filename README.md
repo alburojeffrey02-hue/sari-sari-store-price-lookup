@@ -1,8 +1,8 @@
-<img src="assets/icon.png" alt="SariScan storefront" width="96" />
+<img src="assets/icon.png" alt="TindaTala storefront" width="96" />
 
-# SariScan Personal
+# TindaTala Personal
 
-An offline price lookup and utang notebook with two tabs. **Home** is for prices and barcodes. **Utang** is for customer balances and payments. The [full edition](https://github.com/alburojeffrey02-hue/sari-sari-store-price-lookup/tree/main) also has checkout, sales history, and inventory.
+An offline price lookup and utang notebook with two tabs. **Home** is for prices and barcodes. **Utang** is for customer balances and payments. The [full TindaTala edition](https://github.com/alburojeffrey02-hue/sari-sari-store-price-lookup/tree/main) also has checkout, sales history, and inventory.
 
 ## Get started
 
@@ -28,7 +28,7 @@ The entry keeps the original product names, quantities and subtotals even after 
 
 Change the store name, toggle dark mode, save and restore JSON backups, recover recently deleted products for 30 days, or reset the catalog. Resetting products leaves utang records intact.
 
-The Personal APK uses its own Android package, `com.alburo.sariscan.personal`. It can be installed alongside the original app. Data stays separate and does not sync. To copy existing data, save a backup in the full app and use **Settings → Restore from file** in Personal. A v4 restore replaces the destination catalog, settings and utang ledger. Save a backup first. Keep backup files private because they contain customer details.
+The TindaTala Personal APK uses its own Android package, `com.alburo.sariscan.personal`. It can be installed alongside the original app. Data stays separate and does not sync. To copy existing data, save a backup in the full app and use **Settings → Restore from file** in Personal. A v4 restore replaces the destination catalog, settings and utang ledger. Save a backup first. Keep backup files private because they contain customer details.
 
 Personal retains the shared backup format. Imported sales and stock data can remain in backups, but there are no checkout, sales, or inventory controls in this edition.
 
@@ -50,4 +50,4 @@ node --test *.test.mjs
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-Check that the build uses the Personal package name. Install the resulting APK to get the separate **SariScan Personal** launcher entry.
+Check that the build uses the Personal package name. Install the resulting APK to get the separate **TindaTala Personal** launcher entry.
