@@ -5,7 +5,6 @@ import { Palette } from '../theme';
 
 const tabs = [
   ['Home', 'home'],
-  ['Sales History', 'clock'],
   ['Utang', 'book-open'],
 ];
 export default function BottomNav({ active, onSelect }) {

@@ -1,3 +1,5 @@
+import UtangProducts from './UtangProducts';
+import { draftCharge } from '../data/personal';
 import React, { useState, useContext, useEffect, useRef } from 'react';
 import {
   Alert,
@@ -16,15 +18,8 @@ import { accounts, customerKey, customerName, ledger, recordEntry } from '../dat
 import { cashCents, pesos } from '../catalog';
 import { useConfirmation } from './Confirmation';
 
-export function CustomerField({ name, setName }) {
-  const db = useSQLiteContext(),
-    c = useContext(Palette);
-  const [rows, setRows] = useState([]);
-  useEffect(() => {
-    ledger(db)
-      .then((entries) => setRows(accounts(entries)))
-      .catch(() => Alert.alert('Could not load customer suggestions.'));
-  }, [db]);
+function CustomerField({ name, setName, rows }) {
+  const c = useContext(Palette);
   const found = rows.find((a) => a.key === customerKey(name));
   return (
     <View style={{ gap: 8 }}>
@@ -50,7 +45,7 @@ export function CustomerField({ name, setName }) {
         </Text>
       ) : (
         rows
-          .filter((a) => a.key.includes(customerKey(name)))
+          .filter((a) => customerKey(name) && a.key.includes(customerKey(name)))
           .slice(0, 4)
           .map((a) => (
             <TouchableOpacity
@@ -68,7 +63,7 @@ export function CustomerField({ name, setName }) {
   );
 }
 
-export default function Utang({ onClose, navigation }) {
+export default function Utang({ onClose, navigation, products }) {
   const db = useSQLiteContext(),
     c = useContext(Palette);
   const { ask, overlay, dismiss } = useConfirmation();
@@ -94,9 +89,16 @@ export default function Utang({ onClose, navigation }) {
   }, [db]);
   const current = rows?.find((r) => r.key === key);
   const payment = kind === 'payment';
-  const value = cashCents(amount);
-  const invalid = !customerKey(name) || !value || (payment && value > current?.balance);
+  const [counts, setCounts] = useState({});
+  const draft = React.useMemo(
+    () => draftCharge(products, counts, amount, note),
+    [products, counts, amount, note],
+  );
+  const value = payment ? cashCents(amount) : draft.amount;
+  const invalid =
+    !customerKey(name) || draft.tooLong || !value || (payment && value > current?.balance);
   function start(type) {
+    setCounts({});
     setKind(type);
     setName(current?.name || '');
     setAmount('');
@@ -122,7 +124,12 @@ export default function Utang({ onClose, navigation }) {
     const prior = rows.find((r) => r.key === customerKey(target))?.balance || 0;
     ask(
       payment ? 'Record payment?' : 'Add utang?',
-      target + ' · ' + pesos(value) + '\nNew balance ' + pesos(prior + (payment ? -value : value)),
+      target +
+        ' · ' +
+        pesos(value) +
+        (draft.memo ? '\n' + draft.memo : '') +
+        '\nNew balance ' +
+        pesos(prior + (payment ? -value : value)),
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -132,7 +139,7 @@ export default function Utang({ onClose, navigation }) {
             lock.current = true;
             setBusy(true);
             try {
-              await recordEntry(db, target, kind, value, note);
+              await recordEntry(db, target, kind, value, draft.memo);
               await refresh();
               select(customerKey(target));
               setKind(null);
@@ -232,13 +239,7 @@ export default function Utang({ onClose, navigation }) {
                     <Text style={meta}>Outstanding · {pesos(current.balance)}</Text>
                   </>
                 ) : (
-                  <CustomerField name={name} setName={setName} />
-                )}
-                {!payment && (
-                  <Text style={meta}>
-                    For an existing debt or manual charge only. Use the basket to record a new
-                    product sale.
-                  </Text>
+                  <CustomerField rows={rows} name={name} setName={setName} />
                 )}
                 <Text style={title}>Amount (₱)</Text>
                 <TextInput
@@ -247,9 +248,22 @@ export default function Utang({ onClose, navigation }) {
                   value={amount}
                   keyboardType="decimal-pad"
                   onChangeText={setAmount}
-                  placeholder="0.00"
+                  placeholder={draft.lines.length ? (draft.total / 100).toFixed(2) : '0.00'}
                   placeholderTextColor={c.muted}
                 />
+                {!payment && (
+                  <>
+                    {draft.lines.length > 0 && (
+                      <Text style={meta}>
+                        Products · {pesos(draft.total)}
+                        {amount.trim()
+                          ? ' · Clear the amount to use this total.'
+                          : ' · Using this total.'}
+                      </Text>
+                    )}
+                    <UtangProducts products={products} draft={draft} setCounts={setCounts} />
+                  </>
+                )}
                 {payment && (
                   <TouchableOpacity
                     accessibilityRole="button"
@@ -273,7 +287,18 @@ export default function Utang({ onClose, navigation }) {
                   placeholder="Optional note"
                   placeholderTextColor={c.muted}
                 />
-                {button(payment ? 'Record payment' : 'Save utang', confirm, true, invalid)}
+                {draft.tooLong && (
+                  <Text style={{ color: c.warning }}>
+                    Product details and note exceed 240 characters. Shorten the note or split this
+                    entry.
+                  </Text>
+                )}
+                {button(
+                  payment ? 'Record payment' : 'Save utang' + (value ? ' · ' + pesos(value) : ''),
+                  confirm,
+                  true,
+                  invalid,
+                )}
               </View>
             ) : current ? (
               <>
@@ -294,7 +319,7 @@ export default function Utang({ onClose, navigation }) {
                           ? 'Credit sale'
                           : e.kind === 'payment'
                             ? 'Payment'
-                            : 'Manual charge'}
+                            : 'Utang'}
                       </Text>
                       <Text style={{ ...title, color: e.kind === 'payment' ? c.success : c.ink }}>
                         {e.kind === 'payment' ? '−' : '+'}
@@ -329,7 +354,7 @@ export default function Utang({ onClose, navigation }) {
                   <Text style={meta}>
                     {rows.length
                       ? 'No matching customers.'
-                      : 'Add a previous balance here or choose Utang at checkout.'}
+                      : 'Tap Add utang to record a name and amount.'}
                   </Text>
                 )}
                 {visible.map((a) => (

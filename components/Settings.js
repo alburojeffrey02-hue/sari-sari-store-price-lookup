@@ -36,7 +36,6 @@ export default function Settings({
   const { ask, overlay, dismiss } = useConfirmation();
   const c = React.useContext(Palette);
   const [name, setName] = useState(settings.name);
-  const [inventory, setInventory] = useState(!!settings.inventory);
   const [dark, setDark] = useState(settings.dark);
   const [busy, setBusy] = useState(false);
   const [trash, setTrash] = useState([]);
@@ -61,7 +60,7 @@ export default function Settings({
   function confirmReset() {
     ask(
       'Reset products?',
-      `Move all ${productCount} products to Recently deleted and clear the basket? You can recover products individually for 30 days. Utang, sales history, store settings and saved backup files stay unchanged.`,
+      `Move all ${productCount} products to Recently deleted? You can recover products individually for 30 days. Utang, store settings and saved backup files stay unchanged.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -95,8 +94,7 @@ export default function Settings({
       ],
     );
   }
-  const dirty =
-    inventory !== !!settings.inventory || name.trim() !== settings.name || dark !== settings.dark;
+  const dirty = name.trim() !== settings.name || dark !== settings.dark;
   const panel = { padding: 18, borderRadius: 18, backgroundColor: c.surface, gap: 14 };
   const label = { color: c.ink, fontSize: 16, fontWeight: '600' };
   const caption = { color: c.muted, lineHeight: 21 };
@@ -135,7 +133,7 @@ export default function Settings({
     }
   }
   async function save() {
-    const next = { name: name.trim(), inventory, dark };
+    const next = { ...settings, name: name.trim(), dark };
     await db.withExclusiveTransactionAsync(async (tx) => {
       await put(tx, 'settings', next);
       await put(tx, 'changes', (await get(tx, 'changes', 0)) + 1);
@@ -148,7 +146,7 @@ export default function Settings({
     const receipts = await sales(db);
     const entries = await ledger(db);
     if (!products.length && !receipts.length && !entries.length)
-      return Alert.alert('No products, sales or utang to back up.');
+      return Alert.alert('No products or utang to back up.');
     const text = encodeBackup(products, settings, receipts, entries);
     const date = JSON.parse(text).createdAt;
     const folder = await Directory.pickDirectoryAsync();
@@ -190,10 +188,7 @@ export default function Settings({
         (data.ledger
           ? '\nReplaces utang history with ' + data.ledger.length + ' entries.'
           : '\nKeeps existing utang history.') +
-        (data.sales
-          ? '\nReplaces sales history with ' + data.sales.length + ' sales.'
-          : '\nOlder backup. Keeps sales history and resets stock.') +
-        '\n\nThis replaces stock, products, barcodes, price history and settings, and clears the basket. Back up your current catalog first.',
+        '\n\nThis replaces the catalog and settings. Back up your current data first.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -277,26 +272,6 @@ export default function Settings({
                 onValueChange={setDark}
               />
             </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Text style={label}>Inventory tracking</Text>
-              <Switch
-                accessibilityLabel="Inventory tracking"
-                value={inventory}
-                disabled={busy}
-                onValueChange={setInventory}
-                trackColor={{ true: c.fill, false: c.border }}
-              />
-            </View>
-            <Text style={caption}>
-              Set stock and low-stock alerts when editing a product. Turning this off keeps counts
-              and pauses deductions. Sales history stays available.
-            </Text>
             {button('Save settings', () => run(save), true, !dirty || !name.trim())}
           </View>
           <View style={panel}>
@@ -307,8 +282,8 @@ export default function Settings({
               </Text>
             )}
             <Text style={caption}>
-              Save utang, stock, sales, products, barcodes, prices, history and settings as a JSON
-              file. Choose a folder outside the app. The basket is temporary.
+              Save your utang, products, barcodes, price history and settings as a JSON file. Choose
+              a folder outside the app.
             </Text>
             <Text style={caption}>
               Last backup on this device ·{' '}

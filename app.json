@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "SariScan",
+    "name": "SariScan Personal",
     "slug": "judithas-store",
     "version": "1.0.0",
     "android": {
@@ -9,7 +9,7 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.CAMERA"
       ],
-      "package": "com.alburo.judithasstore",
+      "package": "com.alburo.sariscan.personal",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive.png",
         "backgroundColor": "#005FCC"

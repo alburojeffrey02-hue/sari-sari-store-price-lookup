@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   FlatList,
-  BackHandler,
   Alert,
   Keyboard,
   StatusBar,
@@ -23,11 +22,8 @@ import Settings from './components/Settings';
 import StoreStartup from './components/StoreStartup';
 import { get } from './data/backup';
 import { Palette, colors, night } from './theme';
-import { checkout, low } from './data/sales';
 import Utang from './components/Utang';
-import SalesHistory from './components/SalesHistory';
-import Basket from './components/Basket';
-import { adjust, filterProducts, summarize, pesos } from './catalog';
+import { filterProducts } from './catalog';
 import { initializeDatabase } from './data/database';
 import ProductCard from './components/ProductCard';
 import ProductFormModal from './components/ProductFormModal';
@@ -55,7 +51,6 @@ function StoreCatalogScreen({ initialSettings }) {
   const saving = React.useRef(false);
   function scan(code) {
     setScanning(false);
-    setFilter('All');
     const found = products.find((p) => codeKey(p.barcode) === codeKey(code));
     setSearchQuery(found ? code : '');
     if (!found) {
@@ -63,39 +58,16 @@ function StoreCatalogScreen({ initialSettings }) {
       setModalVisible(true);
     }
   }
-  const [filter, setFilter] = useState('All');
-  const [counts, setCounts] = useState({});
   const [tab, setTab] = useState('Home');
   function navigate(next) {
     Keyboard.dismiss();
     setTab(next);
   }
-  useEffect(() => {
-    if (tab !== 'Sales History') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setTab('Home');
-      return true;
-    });
-    return () => sub.remove();
-  }, [tab]);
   const navigation = <BottomNav active={tab} onSelect={navigate} />;
-  const [basketOpen, setBasketOpen] = useState(false);
-  const tracking = !!settings.inventory;
-  const lowItems = tracking ? products.filter(low) : [];
-  const visibleProducts = filterProducts(
-    filter === 'Low stock' ? lowItems : products,
-    'All',
-    searchQuery,
-  );
-  const basket = summarize(products, counts);
-
+  const visibleProducts = filterProducts(products, 'All', searchQuery);
   const loadProducts = useCallback(async () => {
     setProducts(await db.getAllAsync('SELECT * FROM products ORDER BY name ASC'));
   }, [db]);
-
-  const changeQuantity = useCallback((id, delta) => {
-    setCounts((previous) => adjust(previous, id, delta));
-  }, []);
 
   useEffect(() => {
     loadProducts();
@@ -115,18 +87,15 @@ function StoreCatalogScreen({ initialSettings }) {
   const renderProduct = useCallback(
     ({ item }) => (
       <ProductCard
-        tracking={tracking}
         list={list}
         width={columns === 1 ? '100%' : Math.floor((gridWidth - 12 * (columns - 1)) / columns)}
         fontScale={fontScale}
-        quantity={counts[item.id] || 0}
         item={item}
         onEdit={handleOpenEdit}
         onQuick={setQuick}
-        onAdd={changeQuantity}
       />
     ),
-    [tracking, handleOpenEdit, changeQuantity, list, columns, counts, gridWidth, fontScale],
+    [handleOpenEdit, list, columns, gridWidth, fontScale],
   );
 
   const handleSaveProduct = async (data) => {
@@ -154,7 +123,6 @@ function StoreCatalogScreen({ initialSettings }) {
       await saveProduct(db, data);
       setModalVisible(false);
       if (data.barcode && (!data.id || searchQuery === editingProduct?.barcode)) {
-        setFilter('All');
         setSearchQuery(data.barcode);
       } else if (!data.barcode && editingProduct?.barcode === searchQuery) setSearchQuery('');
       await loadProducts();
@@ -169,24 +137,11 @@ function StoreCatalogScreen({ initialSettings }) {
     try {
       await remove(db, id);
       setModalVisible(false);
-      setCounts((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
       await loadProducts();
     } catch {
       Alert.alert('Could not move product to Recently deleted.');
     }
   };
-
-  function scanToBasket(code) {
-    const item = products.find((p) => p.barcode && codeKey(p.barcode) === codeKey(code));
-    if (item) {
-      changeQuantity(item.id, 1);
-    }
-    return item;
-  }
 
   return (
     <Palette.Provider value={c}>
@@ -202,7 +157,7 @@ function StoreCatalogScreen({ initialSettings }) {
                 <Text numberOfLines={2} adjustsFontSizeToFit style={styles.storeTitle}>
                   {settings.name}
                 </Text>
-                <Text style={styles.subtitle}>SariScan</Text>
+                <Text style={styles.subtitle}>SariScan Personal</Text>
               </View>
               <TouchableOpacity
                 accessibilityLabel="Settings"
@@ -259,29 +214,9 @@ function StoreCatalogScreen({ initialSettings }) {
           <View style={styles.bodySection}>
             <View style={styles.listHeader}>
               <Text numberOfLines={1} style={styles.sectionTitle}>
-                {filter === 'All' ? 'Products' : filter}
+                Products
               </Text>
               <Text style={styles.itemCount}>{visibleProducts.length}</Text>
-              {tracking && (lowItems.length > 0 || filter === 'Low stock') && (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: filter === 'Low stock' }}
-                  style={{ minHeight: 44, justifyContent: 'center' }}
-                  onPress={() => {
-                    setFilter(filter === 'Low stock' ? 'All' : 'Low stock');
-                    setSearchQuery('');
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: filter === 'Low stock' ? c.primary : c.warning,
-                      fontWeight: '700',
-                    }}
-                  >
-                    {filter === 'Low stock' ? 'Show all' : 'Low stock · ' + lowItems.length}
-                  </Text>
-                </TouchableOpacity>
-              )}
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={list ? 'Grid view' : 'List view'}
@@ -297,7 +232,7 @@ function StoreCatalogScreen({ initialSettings }) {
 
             <FlatList
               onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
-              key={filter + columns}
+              key={columns}
               columnWrapperStyle={columns > 1 ? styles.columns : undefined}
               keyboardShouldPersistTaps="handled"
               data={visibleProducts}
@@ -311,14 +246,11 @@ function StoreCatalogScreen({ initialSettings }) {
                   <Text style={styles.emptyText}>
                     {!products.length
                       ? 'Your catalog is empty. Add your first product to get started.'
-                      : filter === 'Low stock' && !lowItems.length
-                        ? 'No tracked products are low. Edit a product to set its stock.'
-                        : 'No matches. Try another search.'}
+                      : 'No matches. Try another search.'}
                   </Text>
                   <TouchableOpacity
                     style={styles.addBtn}
                     onPress={() => {
-                      setFilter('All');
                       setSearchQuery('');
                       if (!products.length) handleOpenAdd();
                     }}
@@ -331,52 +263,12 @@ function StoreCatalogScreen({ initialSettings }) {
               }
             />
           </View>
-
-          {basket.count > 0 && (
-            <TouchableOpacity style={styles.bar} onPress={() => setBasketOpen(true)}>
-              <Feather name="shopping-bag" color="white" size={21} />
-              <Text style={[styles.addBtnText, { flex: 1 }]}>View basket ({basket.count})</Text>
-              <Text style={styles.addBtnText}>{pesos(basket.total)}</Text>
-            </TouchableOpacity>
-          )}
         </View>
-        {tab === 'Sales History' && <SalesHistory />}
         {tab === 'Utang' ? (
-          <Utang onClose={() => navigate('Home')} navigation={navigation} />
+          <Utang products={products} onClose={() => navigate('Home')} navigation={navigation} />
         ) : (
           navigation
         )}
-        {basketOpen && (
-          <Basket
-            tracking={tracking}
-            onCheckout={async (paid, customer) => {
-              const alerts = await checkout(db, basket, paid, tracking, customer);
-              setBasketOpen(false);
-              setCounts({});
-              if (tracking)
-                setProducts((prev) =>
-                  prev.map((p) =>
-                    p.stock != null && counts[p.id] ? { ...p, stock: p.stock - counts[p.id] } : p,
-                  ),
-                );
-              Alert.alert(
-                'Sale recorded',
-                (customer
-                  ? customer + ' · Utang ' + pesos(basket.total - paid)
-                  : 'Change ' + pesos(paid - basket.total)) +
-                  (alerts.length ? '\n\nLow stock\n' + alerts.join('\n') : ''),
-              );
-            }}
-            basket={basket}
-            onChange={changeQuantity}
-            onClose={() => setBasketOpen(false)}
-            onClear={() => {
-              setCounts({});
-              setBasketOpen(false);
-            }}
-          />
-        )}
-
         {/* Add / Edit Modal */}
         {quick && (
           <QuickPrice
@@ -390,9 +282,6 @@ function StoreCatalogScreen({ initialSettings }) {
           />
         )}
         <ProductFormModal
-          tracking={tracking}
-          scanToBasket={scanToBasket}
-          basket={basket}
           visible={modalVisible || scanning}
           lookup={scanning ? scan : null}
           product={editingProduct}
@@ -412,14 +301,11 @@ function StoreCatalogScreen({ initialSettings }) {
             onBackup={setLastBackup}
             onSave={(next) => {
               setSettings(next);
-              if (!next.inventory && filter === 'Low stock') setFilter('All');
             }}
             onClose={() => setOpen(false)}
             onRestore={(data) => {
               setProducts(data.products);
               setSettings(data.settings);
-              setCounts({});
-              setFilter('All');
               setSearchQuery('');
               setOpen(false);
             }}
@@ -493,11 +379,4 @@ const makeStyles = (c) =>
     gridContent: { paddingBottom: 32, gap: 12 },
     empty: { alignItems: 'center', gap: 14, padding: 24 },
     emptyText: { color: c.muted, textAlign: 'center', fontSize: 16 },
-    bar: {
-      backgroundColor: c.fill,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      padding: 15,
-    },
   });

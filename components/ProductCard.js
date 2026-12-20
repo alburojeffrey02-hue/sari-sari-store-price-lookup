@@ -1,4 +1,3 @@
-import { low, stockLabel } from '../data/sales';
 import { cents, deals } from '../pricing';
 import { pesos } from '../catalog';
 import React from 'react';
@@ -7,14 +6,11 @@ import { Feather } from '@expo/vector-icons';
 import { Palette } from '../theme';
 
 function ProductCard({
-  tracking,
   item,
   onQuick,
 
   onEdit,
 
-  onAdd,
-  quantity,
   list,
   width,
   fontScale,
@@ -29,30 +25,13 @@ function ProductCard({
     setDetails(true);
   };
   const bundleButtons = bundles.map((d) => (
-    <TouchableOpacity
-      key={d.qty}
-      accessibilityRole="button"
-      accessibilityLabel={`Add ${d.qty} units of ${item.name}`}
-      onPress={() => {
-        setDetails(false);
-
-        onAdd(item.id, d.qty);
-      }}
-      style={{
-        minHeight: 44,
-        justifyContent: 'center',
-        borderTopWidth: 1,
-        borderColor: c.border,
-      }}
-    >
-      <Text style={{ color: c.primary, fontWeight: '700' }}>
-        + {d.qty} for <Text style={{ color: priceColor }}>{pesos(d.amount)}</Text>
-      </Text>
-    </TouchableOpacity>
+    <Text key={d.qty} style={{ color: c.primary, fontWeight: '700', marginTop: 6 }}>
+      {d.qty} for {pesos(d.amount)}
+    </Text>
   ));
   const meta = [item.brand, item.unit_size || '1 pc'].filter(Boolean).join(' · ');
   return (
-    <View style={[styles.card, { width }, quantity > 0 && styles.active]}>
+    <View style={[styles.card, { width }]}>
       <View style={styles.toolbar}>
         <Text style={styles.category} numberOfLines={2} adjustsFontSizeToFit>
           {item.category}
@@ -128,36 +107,7 @@ function ProductCard({
         >
           ₱{Number(item.price).toFixed(2)}
         </Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={`Add ${item.name} to basket`}
-          accessibilityHint={quantity ? quantity + ' already in basket' : undefined}
-          style={[styles.add, list && styles.compact, quantity > 0 && styles.filled]}
-          onPress={() => {
-            onAdd(item.id, 1);
-          }}
-        >
-          <Feather name="plus" size={18} color={quantity ? 'white' : c.primary} />
-          {(!list || quantity > 0) && (
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.label, quantity > 0 && styles.white]}
-            >
-              {quantity ? (list ? quantity : quantity + ' in basket') : 'Basket'}
-            </Text>
-          )}
-        </TouchableOpacity>
       </View>
-      {tracking && (
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={{ marginTop: 6, color: low(item) ? c.warning : c.muted, fontWeight: '700' }}
-        >
-          {stockLabel(item)}
-        </Text>
-      )}
       {details && (
         <Modal visible transparent onRequestClose={() => setDetails(false)} animationType="fade">
           <View
